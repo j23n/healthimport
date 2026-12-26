@@ -69,12 +69,17 @@ func show(_ check: OverlapCheck) {
     func difference(_ part: Double) -> String { String(format: "%+.1f%%", part * 100) }
     print("Active energy for each day, compared with the Move ring. Safe to share.\n")
     print("Days compared: \(check.days < 100 ? "fewer than 100" : check.days < 1000 ? "100+" : "1,000+")")
-    for (title, agreement) in [("With the overlap rule", check.restored), ("With every record", check.everything)] {
+    for (title, agreement) in [("With the overlap rule", check.restored), ("With every record", check.everything), ("With the overlap rule, and each month moved to the hours that fit it best", check.shifted)] {
         print("\n\(title)")
         print("  Days within 2%, 5% and 10%: \(percent(agreement.within2Percent)), \(percent(agreement.within5Percent)), \(percent(agreement.within10Percent))")
         print("  Middle day: \(difference(agreement.median))")
         print("  All days together: \(difference(agreement.overall))")
     }
+    let off = check.offDays
+    print("  Months that fit much better when moved: \(percent(check.movedMonths))")
+    print("\nDays still more than 10% off, of all days")
+    print("  More than the ring: \(percent(off.more)), less: \(percent(off.less))")
+    print("  One source only: \(percent(off.oneSource)), rule applied: \(percent(off.ruleApplied)), several sources without overlap: \(percent(off.ruleIdle))")
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())

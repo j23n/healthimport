@@ -186,4 +186,32 @@ import Testing
             #expect(abs(check.everything.median - 1) < 0.0001)
         }
     }
+
+    @Test func theOverlapCheckFindsMonthsInAnotherTimeZone() throws {
+        // Each day has its energy at 20:00 where the person was, which is 5:00 on the next day in the export.
+        var entries = ""
+        for day in 1...20 {
+            let next = String(format: "2026-01-%02d", day + 1), energy = 200 + day * 37 % 300
+            entries += """
+            <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Watch" unit="kcal" startDate="\(next) 05:00:00 +0900" \
+            endDate="\(next) 05:20:00 +0900" value="\(energy)"/>
+            <ActivitySummary dateComponents="\(String(format: "2026-01-%02d", day))" activeEnergyBurned="\(energy)" activeEnergyBurnedUnit="kcal"/>
+            """
+        }
+        // A day whose ring counted something that the records don't have.
+        entries += """
+        <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Watch" unit="kcal" startDate="2026-03-01 12:00:00 +0900" \
+        endDate="2026-03-01 12:20:00 +0900" value="100"/>
+        <ActivitySummary dateComponents="2026-03-01" activeEnergyBurned="300" activeEnergyBurnedUnit="kcal"/>
+        """
+        let file = try TestExport(entries)
+        let check = try OverlapCheck(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()))
+        #expect(check.restored.within10Percent < 0.5)
+        #expect(check.movedMonths == 1)
+        #expect(check.days == 20, "The first day has no records on its own date")
+        #expect(abs(check.shifted.within2Percent - 0.95) < 0.0001)
+        #expect(abs(check.offDays.less - 0.05) < 0.0001)
+        #expect(check.offDays.oneSource == check.offDays.less)
+        #expect(check.offDays.more == 0)
+    }
 }
