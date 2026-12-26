@@ -17,10 +17,13 @@ public struct Summary: Codable, Sendable, Equatable {
     /// By Apple's identifier, or by the element's name for entries without one.
     public private(set) var types: [String: Count] = [:]
 
-    public init(_ plan: ImportPlan) throws {
+    /// Reads the export once more, and calls `progress` as `ImportPlan` does.
+    public init(_ plan: ImportPlan, progress: (Double) -> Void = { _ in }) throws {
         var types: [String: Count] = [:]
         var decisions = try plan.decisions()
+        var steps = PercentSteps()
         while let (element, decision) = try decisions.next() {
+            if let fraction = steps.next(decisions.fraction) { progress(fraction) }
             let isTyped = element.name == "Record" || element.name == "Correlation"
             let name = isTyped ? element["type"] ?? "" : element.name
             guard element.name != "ExportDate" else { continue }

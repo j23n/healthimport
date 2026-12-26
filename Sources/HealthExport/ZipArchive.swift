@@ -68,6 +68,10 @@ struct ZipArchive: Sendable {
             try? file.close()
         }
 
+        var fraction: Double {
+            entry.size > 0 ? min(1, Double(written) / Double(entry.size)) : 1
+        }
+
         /// The next piece, or nil at the end. Throws at the end when the contents don't match their checksum.
         func next() throws -> [UInt8]? {
             while !isAtEnd {

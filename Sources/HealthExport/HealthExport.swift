@@ -71,6 +71,9 @@ public struct ItemReader {
         self.stream = stream
     }
 
+    /// How much of the file was read, from 0 to 1.
+    public var fraction: Double { reader.fraction }
+
     /// Nil at the end. Throws when the file is damaged or stops early.
     public mutating func next() throws -> Element? {
         while waiting.isEmpty {

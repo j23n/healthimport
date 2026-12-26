@@ -13,9 +13,19 @@ guard let path = arguments.first(where: { !$0.hasPrefix("--") }) else {
     exit(2)
 }
 
+/// The export is read twice: once for what overlaps, and once for the decisions.
+func showProgress(_ pass: Int) -> (Double) -> Void {
+    { fraction in
+        guard isatty(FileHandle.standardError.fileDescriptor) == 1 else { return }
+        FileHandle.standardError.write(Data("\rReading the export, \(pass) of 2: \(Int(fraction * 100))% ".utf8))
+        if fraction >= 1 { FileHandle.standardError.write(Data("\r\u{1b}[K".utf8)) }
+    }
+}
+
 do {
     let export = try HealthExport(url: URL(fileURLWithPath: path))
-    let summary = try Summary(ImportPlan(export: export, coverage: .bundled()))
+    let plan = try ImportPlan(export: export, coverage: .bundled(), progress: showProgress(1))
+    let summary = try Summary(plan, progress: showProgress(2))
     if arguments.contains("--json") {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

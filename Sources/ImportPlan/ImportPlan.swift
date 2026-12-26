@@ -19,13 +19,16 @@ public struct ImportPlan: Sendable {
     /// How often each part of a group occurs in the groups.
     private var parts: [Fingerprint: Int] = [:]
 
-    public init(export: HealthExport, coverage: Coverage) throws {
+    /// Calls `progress` with the part of the export that was read, from 0 to 1, about once for every percent.
+    public init(export: HealthExport, coverage: Coverage, progress: (Double) -> Void = { _ in }) throws {
         self.export = export
         self.coverage = coverage
         var overlaps: [String: Overlaps] = [:]
         var parts: [Fingerprint: Int] = [:]
         var items = try export.items()
+        var steps = PercentSteps()
         while let element = try items.next() {
+            if let fraction = steps.next(items.fraction) { progress(fraction) }
             if element.name == "Correlation" {
                 for part in element.children where part.name == "Record" {
                     parts[Fingerprint(part), default: 0] += 1
@@ -57,6 +60,9 @@ public struct ImportPlan: Sendable {
         fileprivate let plan: ImportPlan
         fileprivate var items: ItemReader
         fileprivate var partsLeft: [Fingerprint: Int]
+
+        /// How much of the export was read, from 0 to 1.
+        public var fraction: Double { items.fraction }
 
         public mutating func next() throws -> (entry: Element, decision: Decision)? {
             guard let element = try items.next() else { return nil }
@@ -210,5 +216,17 @@ public struct ImportPlan: Sendable {
     /// Typed in by hand, which Health always counts.
     private static func isEntered(_ element: Element) -> Bool {
         element.children.contains { $0["key"]?.hasSuffix("WasUserEntered") == true && $0["value"] == "1" }
+    }
+}
+
+/// Lets a progress through only when it reaches another percent.
+struct PercentSteps {
+    private var last = -1
+
+    mutating func next(_ fraction: Double) -> Double? {
+        let percent = Int(fraction * 100)
+        guard percent != last else { return nil }
+        last = percent
+        return fraction
     }
 }
