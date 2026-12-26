@@ -38,7 +38,7 @@ targets:
         script: |
           sample="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/sample.zip"
           rm -f "$sample"
-          if [ "$CONFIGURATION" = Debug ]; then python3 "$SRCROOT/tools/export-check/make_sample.py" --days 30 "$sample"; fi
+          if [ "$CONFIGURATION" = Debug ]; then python3 "$SRCROOT/tools/export-check/make_sample.py" --days 45 "$sample"; fi
         basedOnDependencyAnalysis: false
       - name: Build number
         script: '"$SRCROOT/.apple-ci/build-number.sh"'

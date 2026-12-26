@@ -9,6 +9,11 @@ struct FinishedView: View {
         NavigationStack {
             List {
                 if let progress = model.session?.progress {
+                    if model.session?.choices.month != nil {
+                        Section {
+                            Text("Look at this month in Health. To import the rest, choose the same export again. This month isn't doubled.")
+                        }
+                    }
                     Section {
                         CountRow(name: "Written", count: progress.saved)
                         if progress.routesSaved > 0 { CountRow(name: "Workout routes", count: progress.routesSaved) }
@@ -23,7 +28,7 @@ struct FinishedView: View {
                     if !progress.setAside.isEmpty { setAside(progress.setAside) }
                 }
             }
-            .fittingTitle("Your data is back")
+            .fittingTitle(model.session?.choices.month.map { "\($0.name) is back" } ?? "Your data is back")
             .task { await model.compare() }
             .safeAreaInset(edge: .bottom) {
                 ActionBar {
@@ -42,6 +47,7 @@ struct FinishedView: View {
                 } label: {
                     Text(TypeName.readable(comparison.type))
                     Text("Planned: \(comparison.planned, format: .number.precision(.fractionLength(0)))").monospacedDigit()
+                    if !comparison.isClose { Label("Differs from the plan", systemImage: "exclamationmark.triangle") }
                 }
             }
         } header: {

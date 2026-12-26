@@ -26,6 +26,11 @@ private struct ReviewList: View {
         @Bindable var model = model
         List {
             Section {
+                NavigationLink { DatesView() } label: {
+                    LabeledContent("Dates", value: model.choices.month?.name ?? "All")
+                }
+            }
+            Section {
                 ForEach(summary.groups(model.choices)) { group in
                     Toggle(isOn: isIncluded(group.category)) {
                         Text(group.category.name)
@@ -84,6 +89,47 @@ private struct ReviewList: View {
         let count = group.restored.formatted()
         guard group.category == .workouts, summary.routes > 0 else { return count }
         return summary.routes == group.restored ? "\(count), all with a route" : "\(count), \(summary.routes.formatted()) of them with a route"
+    }
+}
+
+/// All dates, or one month.
+struct DatesView: View {
+    @Environment(ImportModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        if let overview = model.overview {
+            let months = overview.months(model.choices)
+            List {
+                Section {
+                    row(nil, count: overview.everything.restored(model.choices))
+                } footer: {
+                    Text("Try one month first and look at it in Health. When you import all dates later, that month isn't doubled.")
+                }
+                ForEach(Set(months.map(\.month.year)).sorted(by: >), id: \.self) { year in
+                    Section(String(year)) {
+                        ForEach(months.filter { $0.month.year == year }, id: \.month) { row($0.month, count: $0.restored) }
+                    }
+                }
+            }
+            .navigationTitle("Dates")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func row(_ month: Month?, count: Int) -> some View {
+        let isChosen = model.choices.month == month
+        return Button {
+            model.choices.month = month
+            dismiss()
+        } label: {
+            HStack {
+                CountRow(name: month?.name ?? "All dates", count: count)
+                Image(systemName: "checkmark").foregroundStyle(Color.accentColor).opacity(isChosen ? 1 : 0).accessibilityHidden(true)
+            }
+        }
+        .tint(.primary)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 

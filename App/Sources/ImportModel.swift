@@ -43,10 +43,15 @@ final class ImportModel {
         let unit: String
         let planned, inHealth: Double
         var id: String { type }
+        /// An export rounds its values, so small differences are normal.
+        var isClose: Bool { abs(planned - inHealth) <= max(1, planned * 0.005) }
     }
 
     private(set) var phase = Phase.start { didSet { UIApplication.shared.isIdleTimerDisabled = phase == .importing } }
-    private(set) var summary: Summary?
+    /// What the export at hand holds.
+    private(set) var overview: Overview?
+    /// What it holds in the chosen month, or all of it.
+    var summary: Summary? { overview?[choices.month] }
     /// The import that is running, stopped or finished.
     private(set) var session: ImportSession?
     var choices = ImportPlan.Choices()
@@ -78,7 +83,6 @@ final class ImportModel {
         coverage = try? Coverage.bundled()
         health = HealthKitStore.isAvailable ? coverage.map { HealthKitStore(coverage: $0) } : nil
         session = file.load()
-        summary = session?.summary
         if let session, !session.isFinished { phase = .paused(.byPerson) }
     }
 
@@ -97,9 +101,9 @@ final class ImportModel {
                     switch step {
                     case .progress(let fraction, let found):
                         phase = .reading(Reading(name: name, fraction: fraction, found: found))
-                    case .done(let plan, let summary):
+                    case .done(let plan, let overview):
                         self.plan = plan
-                        self.summary = summary
+                        self.overview = overview
                         fileName = name
                         choices = .init()
                         // The same record has another identifier under the other choice, so a second import would double it.
@@ -123,7 +127,7 @@ final class ImportModel {
         task?.cancel()
         plan = nil
         place.removeExport()
-        summary = session?.summary
+        overview = nil
         phase = .start
     }
 
@@ -182,7 +186,7 @@ final class ImportModel {
                 if plan == nil {
                     preparing = 0
                     defer { preparing = nil }
-                    for try await step in ExportReader.read(place.export, coverage, summary: session.summary) {
+                    for try await step in ExportReader.read(place.export, coverage, withOverview: false) {
                         switch step {
                         case .progress(let fraction, _): preparing = fraction
                         case .done(let plan, _):
@@ -224,6 +228,7 @@ final class ImportModel {
         session?.isFinished = true
         if let session { try file.save(session) }
         plan = nil
+        overview = nil
         place.removeExport()
         phase = .finished
     }
@@ -248,7 +253,7 @@ final class ImportModel {
             guard let count = session.summary.types[type] else { continue }
             let totals = session.choices.keepsEveryDevice ? count.total : count.restoredTotal
             // An export has one unit for each type.
-            guard totals.count == 1, let (unit, planned) = totals.first, let inHealth = await health.total(of: type, unit: unit) else { continue }
+            guard totals.count == 1, let (unit, planned) = totals.first, let inHealth = await health.total(of: type, unit: unit, startingIn: session.choices.month == nil ? nil : session.summary.starts) else { continue }
             comparisons.append(Comparison(type: type, unit: unit, planned: planned, inHealth: inHealth))
         }
     }

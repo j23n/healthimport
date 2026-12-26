@@ -1,3 +1,4 @@
+import ImportPlan
 import SwiftUI
 
 extension View {
@@ -62,6 +63,15 @@ struct QuietButton: View {
         Button(role: role, action: action) {
             Text(title).frame(maxWidth: .infinity, minHeight: 44)
         }
+    }
+}
+
+extension Month {
+    /// Such as "May 2026".
+    var name: String {
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(from: DateComponents(year: year, month: month)) else { return "\(year)-\(month)" }
+        return date.formatted(.dateTime.month(.wide).year())
     }
 }
 

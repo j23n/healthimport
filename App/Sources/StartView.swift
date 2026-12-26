@@ -24,7 +24,7 @@ struct StartView: View {
                 if let session = model.session, session.isFinished {
                     Section("Last import") {
                         Button { model.showResult() } label: {
-                            CountRow(name: session.fileName, count: session.progress.saved)
+                            CountRow(name: session.fileName, count: session.progress.saved, note: session.choices.month?.name)
                         }
                         .tint(.primary)
                     }
