@@ -10,8 +10,12 @@ An iPhone app, planned, that reads an Apple Health export and writes it back int
 | Path | What it is | Builds on Linux |
 | --- | --- | --- |
 | `Sources/Coverage/` | `coverage.json`, what the importer handles, and its Swift reader | Yes |
+| `Sources/HealthExport/` | Reads the zip, the XML and the routes, as streams. Uses the system's zlib | Yes |
+| `Sources/ImportPlan/` | Decides what happens to each record. Builds on `Coverage` and `HealthExport` | Yes |
+| `Sources/import-plan/` | The command that shows a plan | Yes |
 | `Probe/` | A test app that finds out what HealthKit lets an app save | No |
 | `tools/export-check/` | The check a person runs on their own export (its README) | Yes |
+| `tools/test_agreement.py` | Holds the plan to the export check's counts | Yes |
 | `tools/probe_report.py` | Compares the probe's report with `coverage.json` | Yes |
 
 ## Rules
@@ -21,3 +25,5 @@ An iPhone app, planned, that reads an Apple Health export and writes it back int
 - **`share.txt` never holds personal data.** A new check adds its text to the test with the marker text in every personal field.
 - **HealthKit raises Objective-C exceptions** for types an app can't write and units it can't read. Call it through `HIExceptionReason` wherever the input comes from an export.
 - **The probe signs itself to run locally,** without a team, because HealthKit needs the entitlement. It runs in the Simulator only, never on a device with real data.
+- **A record's identifier is a contract.** Changing `Fingerprint` makes every earlier import count as new. The `OriginKey` names are in people's Health data, so they stay too.
+- **An export never fits in memory.** Read it with `forEachItem`, and keep only what a decision needs.

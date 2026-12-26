@@ -1,0 +1,205 @@
+import Coverage
+import Foundation
+import HealthExport
+
+/// Decides what happens to each entry of an export. It doesn't touch HealthKit.
+///
+/// Making a plan reads the export once, to learn which times each device covers and which records are
+/// parts of a group. `forEach` reads it again and hands over the decisions, so a large export never has to fit in memory.
+public struct ImportPlan {
+    public enum Decision: Sendable, Equatable {
+        /// More than one when another device covers a time in the middle.
+        case restore([PlannedItem])
+        case leaveOut(Omission)
+    }
+
+    private let export: HealthExport
+    private let coverage: Coverage
+    private var overlaps: [String: Overlaps] = [:]
+    /// How often each part of a group occurs in the groups.
+    private var parts: [Fingerprint: Int] = [:]
+
+    public init(export: HealthExport, coverage: Coverage) throws {
+        self.export = export
+        self.coverage = coverage
+        var overlaps: [String: Overlaps] = [:]
+        var parts: [Fingerprint: Int] = [:]
+        try export.forEachItem { element in
+            if element.name == "Correlation" {
+                for part in element.children where part.name == "Record" {
+                    parts[Fingerprint(part), default: 0] += 1
+                }
+            } else if element.name == "Record", let type = element["type"], coverage.types[type]?.overlaps == true,
+                      !Self.isEntered(element), let span = Self.span(element) {
+                overlaps[type, default: Overlaps()].add(Source(element), span)
+            }
+        }
+        self.parts = parts
+        self.overlaps = overlaps.mapValues { type in
+            var type = type
+            type.settle()
+            return type
+        }
+    }
+
+    /// The sources of a type whose devices overlap, in the order in which they win.
+    public func sources(of type: String) -> [Source] {
+        overlaps[type]?.order ?? []
+    }
+
+    /// Hands over each entry with its decision, in the order of the export.
+    public func forEach(_ body: (Element, Decision) throws -> Void) throws {
+        var partsLeft = parts
+        try export.forEachItem { element in
+            if element.name == "Record", !partsLeft.isEmpty {
+                let fingerprint = Fingerprint(element)
+                if let left = partsLeft[fingerprint] {
+                    partsLeft[fingerprint] = left > 1 ? left - 1 : nil
+                    return try body(element, .leaveOut(.partOfGroup))
+                }
+            }
+            try body(element, decide(element))
+        }
+    }
+
+    // MARK: Decisions
+
+    private func decide(_ element: Element) -> Decision {
+        switch element.name {
+        case "Record":
+            return decideRecord(element)
+        case "Correlation":
+            return decideGroup(element)
+        case "Workout":
+            guard let kind = element["workoutActivityType"], coverage.workoutTypes[kind] != nil else { return .leaveOut(.unknownType) }
+            return Self.span(element) == nil ? .leaveOut(.unreadable) : .restore([.other(element, identifier: Fingerprint(element).text)])
+        case "Audiogram", "VisionPrescription":
+            return .restore([.other(element, identifier: Fingerprint(element).text)])
+        case "ActivitySummary", "ClinicalRecord", "Me":
+            return .leaveOut(.closedToApps)
+        default:
+            return .leaveOut(.unknownType)
+        }
+    }
+
+    /// Why a type isn't restored, or nil.
+    private func omission(of type: Coverage.DataType?) -> Omission? {
+        switch type?.write {
+        case .yes: nil
+        case .no: .closedToApps
+        case .test: .untried
+        case nil: .unknownType
+        }
+    }
+
+    private func decideRecord(_ element: Element) -> Decision {
+        let name = element["type"] ?? ""
+        let type = coverage.types[name]
+        if let omission = omission(of: type) { return .leaveOut(omission) }
+        guard let type, let record = record(element, name, type), let span = Self.span(element) else { return .leaveOut(.unreadable) }
+        guard let overlaps = overlaps[name], !Self.isEntered(element), case .quantity(let value, let unit) = record.value else {
+            return .restore([.record(record)])
+        }
+        let kept = overlaps.uncovered(Source(element), span)
+        if kept == [span] { return .restore([.record(record)]) }
+        if kept.isEmpty { return .leaveOut(.overlapped) }
+        return .restore(kept.map { part in
+            var piece = record
+            piece.start = Date(timeIntervalSince1970: TimeInterval(part.lowerBound))
+            piece.end = Date(timeIntervalSince1970: TimeInterval(part.upperBound))
+            piece.value = .quantity(value * Double(part.count) / Double(span.count), unit: unit)
+            piece.identifier += "-\(part.lowerBound - span.lowerBound)"
+            piece.details[OriginKey.fullValue] = .quantity(value, unit: unit)
+            return .record(piece)
+        })
+    }
+
+    private func decideGroup(_ element: Element) -> Decision {
+        let name = element["type"] ?? ""
+        if let omission = omission(of: coverage.types[name]) { return .leaveOut(omission) }
+        guard let span = Self.span(element) else { return .leaveOut(.unreadable) }
+        var parts: [PlannedRecord] = []
+        for child in element.children where child.name == "Record" {
+            let partName = child["type"] ?? ""
+            let type = coverage.types[partName]
+            if let omission = omission(of: type) { return .leaveOut(omission) }
+            guard let type, let part = record(child, partName, type) else { return .leaveOut(.unreadable) }
+            parts.append(part)
+        }
+        guard !parts.isEmpty else { return .leaveOut(.unreadable) }
+        let fingerprint = Fingerprint(element, parts: element.children.filter { $0.name == "Record" }.map { Fingerprint($0) })
+        return .restore([.group(PlannedGroup(
+            type: name, start: Date(timeIntervalSince1970: TimeInterval(span.lowerBound)), end: Date(timeIntervalSince1970: TimeInterval(span.upperBound)),
+            identifier: fingerprint.text, device: element["device"].map { Device($0) }, details: details(element), parts: parts
+        ))])
+    }
+
+    // MARK: Values
+
+    private func record(_ element: Element, _ name: String, _ type: Coverage.DataType) -> PlannedRecord? {
+        guard let span = Self.span(element) else { return nil }
+        let value: PlannedRecord.Value
+        switch type.kind {
+        case .quantity:
+            guard let number = Self.number(element["value"]), let unit = element["unit"], !unit.isEmpty else { return nil }
+            value = .quantity(number, unit: unit)
+        case .category:
+            // A type without values of its own can come without one.
+            guard let number = type.values?[element["value"] ?? "HKCategoryValueNotApplicable"] else { return nil }
+            value = .category(number)
+        case .correlation:
+            return nil
+        }
+        return PlannedRecord(
+            type: name, value: value, start: Date(timeIntervalSince1970: TimeInterval(span.lowerBound)), end: Date(timeIntervalSince1970: TimeInterval(span.upperBound)),
+            identifier: Fingerprint(element).text, device: element["device"].map { Device($0) }, details: details(element)
+        )
+    }
+
+    /// The details HealthKit would accept, and where the entry comes from.
+    private func details(_ element: Element) -> [String: DetailValue] {
+        var details: [String: DetailValue] = [:]
+        for (key, text) in element.metadata {
+            // Apple's internal ones are closed to apps, and the importer sets its own sync identifier.
+            if key.hasPrefix("_HK") || key.hasSuffix("SyncIdentifier") || key.hasSuffix("SyncVersion") { continue }
+            details[key] = key.hasPrefix("HK") ? coverage.detail(key).flatMap { Self.detail($0, text) } : .text(text)
+        }
+        details[OriginKey.source] = element["sourceName"].map { .text($0) }
+        details[OriginKey.sourceVersion] = element["sourceVersion"].map { .text($0) }
+        details[OriginKey.creationDate] = Self.date(element["creationDate"]).map { .date($0) }
+        return details
+    }
+
+    private static func detail(_ detail: Coverage.Detail, _ text: String) -> DetailValue? {
+        switch detail.kind {
+        case .quantity:
+            let parts = text.split(separator: " ", maxSplits: 1)
+            guard parts.count == 2, let value = number(String(parts[0])) else { return nil }
+            return .quantity(value, unit: String(parts[1]))
+        case .number: return number(text).map { .number($0) }
+        case .boolean: return text == "1" ? .boolean(true) : text == "0" ? .boolean(false) : nil
+        case .choice: return Int(text).flatMap { detail.values?.contains($0) == true ? .integer($0) : nil }
+        case .date: return date(text).map { .date($0) }
+        case .string: return .text(text)
+        }
+    }
+
+    private static func number(_ text: String?) -> Double? {
+        text.flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil }
+    }
+
+    private static func date(_ text: String?) -> Date? {
+        text.flatMap(Timestamp.record).map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    }
+
+    /// In seconds since 1970. Nil when a date is missing or the entry ends before it starts.
+    private static func span(_ element: Element) -> Range<Int>? {
+        guard let start = element["startDate"].flatMap(Timestamp.record), let end = element["endDate"].flatMap(Timestamp.record), start <= end else { return nil }
+        return start..<end
+    }
+
+    /// Typed in by hand, which Health always counts.
+    private static func isEntered(_ element: Element) -> Bool {
+        element.children.contains { $0["key"]?.hasSuffix("WasUserEntered") == true && $0["value"] == "1" }
+    }
+}

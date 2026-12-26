@@ -102,7 +102,7 @@
     "HKCategoryValueVaginalBleedingNone": 5,
     "HKCategoryValueVaginalBleedingUnspecified": 1
    },
-   "write": "test",
+   "write": "yes",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierBleedingAfterPregnancy": {
@@ -857,7 +857,8 @@
   "HKQuantityTypeIdentifierActiveEnergyBurned": {
    "kind": "quantity",
    "unit": "kcal",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierAppleExerciseTime": {
    "kind": "quantity",
@@ -905,7 +906,8 @@
   "HKQuantityTypeIdentifierBasalEnergyBurned": {
    "kind": "quantity",
    "unit": "kcal",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierBloodAlcoholContent": {
    "kind": "quantity",
@@ -1172,47 +1174,56 @@
   "HKQuantityTypeIdentifierDistanceCrossCountrySkiing": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceCycling": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceDownhillSnowSports": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistancePaddleSports": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceRowing": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceSkatingSports": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceSwimming": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceWalkingRunning": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierDistanceWheelchair": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierElectrodermalActivity": {
    "kind": "quantity",
@@ -1237,7 +1248,8 @@
   "HKQuantityTypeIdentifierFlightsClimbed": {
    "kind": "quantity",
    "unit": "count",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierForcedExpiratoryVolume1": {
    "kind": "quantity",
@@ -1267,7 +1279,7 @@
   "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD": {
    "kind": "quantity",
    "unit": "ms",
-   "write": "test"
+   "write": "yes"
   },
   "HKQuantityTypeIdentifierHeartRateVariabilitySDNN": {
    "kind": "quantity",
@@ -1282,7 +1294,7 @@
   "HKQuantityTypeIdentifierHipCircumference": {
    "kind": "quantity",
    "unit": "m",
-   "write": "test"
+   "write": "yes"
   },
   "HKQuantityTypeIdentifierInhalerUsage": {
    "kind": "quantity",
@@ -1346,7 +1358,8 @@
   "HKQuantityTypeIdentifierPushCount": {
    "kind": "quantity",
    "unit": "count",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierRespiratoryRate": {
    "kind": "quantity",
@@ -1406,12 +1419,14 @@
   "HKQuantityTypeIdentifierStepCount": {
    "kind": "quantity",
    "unit": "count",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierSwimmingStrokeCount": {
    "kind": "quantity",
    "unit": "count",
-   "write": "yes"
+   "write": "yes",
+   "overlaps": true
   },
   "HKQuantityTypeIdentifierTimeInDaylight": {
    "kind": "quantity",

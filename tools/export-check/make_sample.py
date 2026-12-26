@@ -15,7 +15,8 @@ import zipfile
 from datetime import datetime, timedelta
 
 Q, C = "HKQuantityTypeIdentifier", "HKCategoryTypeIdentifier"
-WATCH = 'sourceName="CANARY Watch" sourceVersion="26.0" device="&lt;&lt;HKDevice: 0x1&gt;, name:CANARY Watch&gt;"'
+WATCH = 'sourceName="CANARY Watch" sourceVersion="26.0" device="&lt;&lt;HKDevice: 0x1&gt;, name:CANARY Watch, model:Watch&gt;"'
+PHONE = 'sourceName="CANARY iPhone" sourceVersion="26.0" device="&lt;&lt;HKDevice: 0x2&gt;, name:CANARY iPhone, model:iPhone&gt;"'
 DTD = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE HealthData [
 <!-- HealthKit Export Version: %d -->
@@ -36,10 +37,10 @@ def stamp(moment):
     return moment.strftime("%Y-%m-%d %H:%M:%S +0100")
 
 
-def record(kind, start, minutes, value, unit=None, inside=""):
+def record(kind, start, minutes, value, unit=None, inside="", source=WATCH):
     unit = f' unit="{unit}"' if unit else ""
     end = stamp(start + timedelta(minutes=minutes))
-    head = f'<Record type="{kind}" {WATCH}{unit} creationDate="{end}" startDate="{stamp(start)}" endDate="{end}" value="{value}"'
+    head = f'<Record type="{kind}" {source}{unit} creationDate="{end}" startDate="{stamp(start)}" endDate="{end}" value="{value}"'
     return f" {head}>{inside}</Record>\n" if inside else f" {head}/>\n"
 
 
@@ -106,6 +107,8 @@ def write(path, days=30, with_gaps=False, seed=1):
                     put(record(Q + "HeartRate", start + timedelta(minutes=minute), 0, rng.randint(50, 150), "count/min", detail("HKMetadataKeyHeartRateMotionContext", 1)))
                 for hour in range(24):
                     put(record(Q + "StepCount", start + timedelta(hours=hour), 50, rng.randint(1, 900), "count"))
+                    # The iPhone counts 10 minutes on its own, and 20 that the Watch counts too.
+                    put(record(Q + "StepCount", start + timedelta(hours=hour, minutes=30), 30, 300, "count", source=PHONE))
                 put(record(Q + "OxygenSaturation", start, 0, "0.97", "%", detail("com.example.CANARY", "CANARY")))
                 put(record(Q + "BloodGlucose", start, 0, "5.5", "mmol&lt;180.1558800000541&gt;/L"))
                 put(record(Q + "TimeInDaylight", start + timedelta(hours=12), 5, 5, "min", detail("HKMetadataKeyAverageLightIntensity", "1500.5 lx")))

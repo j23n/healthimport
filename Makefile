@@ -24,11 +24,13 @@ help:
 
 bootstrap: tools project
 
-test: swift-test test-tools
+# The tools' tests run the import-plan command that swift-test builds.
+test: swift-test
+	@$(MAKE) --no-print-directory test-tools
 
 test-tools:
 	cd tools/export-check && python3 -m unittest test_check_export
-	python3 -m unittest discover -s tools -p 'test_probe_report.py'
+	python3 -m unittest discover -s tools -p 'test_*.py'
 
 # HealthKit works only in an app with its entitlement, which an unsigned build leaves out, so this one
 # is signed to run locally, without a team.
@@ -39,7 +41,7 @@ probe: project
 
 ci-linux: test
 
-ci-macos: probe
+ci-macos: test probe
 
 clean:
 	rm -rf $(XCODEPROJ) .build

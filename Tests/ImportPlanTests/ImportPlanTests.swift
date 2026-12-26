@@ -1,0 +1,159 @@
+import Coverage
+import Foundation
+import HealthExport
+import TestExports
+import Testing
+@testable import ImportPlan
+
+@Suite struct ImportPlanTests {
+    private func decide(_ entries: String) throws -> [ImportPlan.Decision] {
+        let file = try TestExport(entries)
+        var decisions: [ImportPlan.Decision] = []
+        try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()).forEach { decisions.append($1) }
+        return decisions
+    }
+
+    private func restored(_ decisions: [ImportPlan.Decision]) -> [PlannedRecord] {
+        decisions.flatMap { decision -> [PlannedRecord] in
+            guard case .restore(let items) = decision else { return [] }
+            return items.compactMap { if case .record(let record) = $0 { record } else { nil } }
+        }
+    }
+
+    /// The times are minutes after noon.
+    private func entry(
+        type: String = "HKQuantityTypeIdentifierStepCount", source: String = "Watch", _ start: Int, _ end: Int, _ value: String, unit: String? = "count",
+        zone: String = "12:%02d:00 +0000", inside: String = ""
+    ) -> String {
+        func time(_ minute: Int) -> String { "2026-01-01 " + zone.replacingOccurrences(of: "%02d", with: minute < 10 ? "0\(minute)" : "\(minute)") }
+        let unit = unit.map { " unit=\"\($0)\"" } ?? ""
+        return """
+        <Record type="\(type)" sourceName="\(source)" device="&lt;&lt;HKDevice: 0x\(Int.random(in: 1...999))&gt;, name:x, model:\(source)&gt;"\(unit) \
+        creationDate="\(time(end))" startDate="\(time(start))" endDate="\(time(end))" value="\(value)">\(inside)</Record>
+        """
+    }
+
+    private func minutes(_ records: [PlannedRecord]) -> [ClosedRange<Int>] {
+        let noon = 1_767_268_800.0
+        return records.map { Int(($0.start.timeIntervalSince1970 - noon) / 60)...Int(($0.end.timeIntervalSince1970 - noon) / 60) }
+    }
+
+    // MARK: Overlaps
+
+    @Test func theWatchWinsAndTheRestOfTheIPhoneStays() throws {
+        let decisions = try decide(
+            entry(source: "iPhone", 0, 30, "300") + entry(source: "iPhone", 12, 18, "60") + entry(source: "iPhone", 40, 50, "7") + entry(10, 20, "90")
+        )
+        #expect(decisions[1] == .leaveOut(.overlapped))
+        let kept = restored(decisions)
+        #expect(minutes(kept) == [0...10, 20...30, 40...50, 10...20])
+        #expect(kept.map(\.value) == [100, 100, 7, 90].map { .quantity($0, unit: "count") })
+        #expect(Set(kept.map(\.identifier)).count == 4)
+        #expect(kept[0].details[OriginKey.fullValue] == .quantity(300, unit: "count"))
+        #expect(kept[2].details[OriginKey.fullValue] == nil)
+    }
+
+    @Test func theIPhoneWinsOverAppsAndTheOneWithMoreRecordsOverOthers() throws {
+        let kept = restored(try decide(
+            entry(source: "Small", 0, 10, "1") + entry(source: "Large", 0, 10, "2") + entry(source: "Large", 20, 30, "3") + entry(source: "iPhone", 0, 5, "4")
+        ))
+        #expect(minutes(kept) == [5...10, 20...30, 0...5])
+    }
+
+    @Test func neighborsAndMomentsDoNotOverlap() throws {
+        let decisions = try decide(
+            entry(10, 20, "1") + entry(source: "iPhone", 0, 10, "1") + entry(source: "iPhone", 20, 20, "1") + entry(source: "iPhone", 10, 10, "1")
+        )
+        #expect(decisions[3] == .leaveOut(.overlapped))
+        #expect(minutes(restored(decisions)) == [10...20, 0...10, 20...20])
+    }
+
+    @Test func whatWasTypedInStaysAndHidesNothing() throws {
+        let entered = #"<MetadataEntry key="HKWasUserEntered" value="1"/>"#
+        let kept = restored(try decide(
+            entry(0, 10, "1", inside: entered) + entry(20, 30, "1") + entry(source: "iPhone", 0, 10, "1") + entry(source: "iPhone", 20, 30, "1", inside: entered)
+        ))
+        #expect(minutes(kept) == [0...10, 20...30, 0...10, 20...30])
+    }
+
+    @Test func otherTypesKeepEveryRecord() throws {
+        let type = "HKQuantityTypeIdentifierHeartRate"
+        #expect(restored(try decide(entry(type: type, 0, 10, "60", unit: "count/min") + entry(type: type, source: "iPhone", 0, 10, "61", unit: "count/min"))).count == 2)
+    }
+
+    // MARK: Identifiers
+
+    @Test func anIdentifierDependsOnTheRecordAndNotOnTheExport() throws {
+        let type = "HKQuantityTypeIdentifierHeartRate"
+        let kept = restored(try decide(
+            entry(type: type, 0, 10, "5") + entry(type: type, 0, 10, "5", zone: "14:%02d:00 +0200") + entry(type: type, 0, 10, "6")
+                + entry(type: type, source: "Watch 2", 0, 10, "5")
+        ))
+        #expect(kept[0].identifier == kept[1].identifier, "Another time zone and device address")
+        #expect(kept[0].identifier != kept[2].identifier, "Another value")
+        #expect(kept[0].identifier != kept[3].identifier, "Another source")
+        #expect(kept[0].identifier.count == 16)
+        let element = Element(name: "Record", attributes: [.init(name: "type", value: "a"), .init(name: "startDate", value: "2026-01-01 12:00:00 +0000")])
+        #expect(Fingerprint(element).text == "17a2175d4908fb7c", "A change here makes every earlier import count as new")
+    }
+
+    // MARK: Groups
+
+    @Test func groupPartsAreRestoredOnce() throws {
+        let parts = entry(type: "HKQuantityTypeIdentifierBloodPressureSystolic", 0, 0, "118", unit: "mmHg")
+            + entry(type: "HKQuantityTypeIdentifierBloodPressureDiastolic", 0, 0, "76", unit: "mmHg")
+        let single = entry(type: "HKQuantityTypeIdentifierBloodPressureSystolic", 1, 1, "118", unit: "mmHg")
+        let decisions = try decide(parts + parts + single + """
+        <Correlation type="HKCorrelationTypeIdentifierBloodPressure" sourceName="Cuff" startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:00:00 +0000">\(parts)</Correlation>
+        """)
+        #expect(decisions[0...1] == [.leaveOut(.partOfGroup), .leaveOut(.partOfGroup)])
+        #expect(restored(Array(decisions[2...4])).count == 3, "A second copy and another reading are records of their own")
+        guard case .restore(let items) = decisions[5], case .group(let group)? = items.first else {
+            Issue.record("No group")
+            return
+        }
+        #expect(group.parts.map(\.value) == [.quantity(118, unit: "mmHg"), .quantity(76, unit: "mmHg")])
+    }
+
+    // MARK: Values and details
+
+    @Test func whatCannotBeRestoredSaysWhy() throws {
+        #expect(try decide(
+            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min") + entry(type: "HKCategoryTypeIdentifierMenopausalState", 0, 0, "HKCategoryValueMenopausalStateNone", unit: nil)
+                + entry(type: "HKQuantityTypeIdentifierNew", 0, 1, "1") + entry(0, 1, "8,5") + entry(0, 1, "nan") + entry(5, 1, "1") + entry(0, 1, "1", unit: nil)
+                + entry(type: "HKCategoryTypeIdentifierSleepAnalysis", 0, 1, "HKCategoryValueSleepAnalysisNew", unit: nil) + "<ActivitySummary/><StateOfMind/>"
+        ) == [.closedToApps, .untried, .unknownType, .unreadable, .unreadable, .unreadable, .unreadable, .unreadable, .closedToApps, .unknownType].map { .leaveOut($0) })
+    }
+
+    @Test func aCategoryGetsHealthKitsNumber() throws {
+        let kept = restored(try decide(entry(type: "HKCategoryTypeIdentifierSleepAnalysis", 0, 1, "HKCategoryValueSleepAnalysisAsleepREM", unit: nil)))
+        #expect(kept.first?.value == .category(5))
+    }
+
+    @Test func detailsGetTheirKindAndTheirOrigin() throws {
+        let entries: KeyValuePairs = [
+            "HKMetadataKeyHeartRateMotionContext": "1", "HKWeatherTemperature": "50 degF", "HKIndoorWorkout": "0", "HKTimeZone": "Europe/Berlin",
+            "HKDateOfEarliestDataUsedForEstimate": "1970-01-01 00:00:10 +0000", "HKMetadataKeySyncIdentifier": "theirs", "HKMetadataKeySyncVersion": "3",
+            "HKSwimmingStrokeStyle": "99", "HKUnheardOf": "1", "_HKPrivate": "1", "com.example.note": "hello",
+        ]
+        let inside = entries.map { "<MetadataEntry key=\"\($0)\" value=\"\($1)\"/>" }.joined()
+        let record = try #require(restored(try decide(entry(0, 1, "1", inside: inside))).first)
+        #expect(record.details == [
+            "HKMetadataKeyHeartRateMotionContext": .integer(1), "HKWeatherTemperature": .quantity(50, unit: "degF"), "HKIndoorWorkout": .boolean(false),
+            "HKTimeZone": .text("Europe/Berlin"), "HKDateOfEarliestDataUsedForEstimate": .date(Date(timeIntervalSince1970: 10)), "com.example.note": .text("hello"),
+            OriginKey.source: .text("Watch"), OriginKey.creationDate: .date(Date(timeIntervalSince1970: 1_767_268_860)),
+        ])
+        #expect(record.device?.model == "Watch")
+    }
+
+    @Test func theSummaryAddsUp() throws {
+        let file = try TestExport(entry(source: "iPhone", 0, 30, "300") + entry(source: "iPhone", 10, 20, "100") + entry(10, 20, "90"))
+        let steps = try #require(try Summary(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())).types["HKQuantityTypeIdentifierStepCount"])
+        #expect(steps.found == 3)
+        #expect(steps.restored == 2)
+        #expect(steps.trimmed == 1)
+        #expect(steps.leftOut == ["overlapped": 1])
+        #expect(steps.total == ["count": 490])
+        #expect(steps.restoredTotal == ["count": 290])
+    }
+}
