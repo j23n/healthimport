@@ -1,3 +1,4 @@
+import Foundation
 import HealthExport
 
 /// What a plan comes to, by type: what the review screen shows before anything is written.
@@ -21,56 +22,66 @@ public struct Summary: Codable, Sendable, Equatable {
     /// By Apple's identifier, or by the element's name for entries without one.
     public private(set) var types: [String: Count] = [:]
 
-    /// All entries of the export, with those that hold no data.
-    public private(set) var entries = 0
+    /// All entries of the export, with those that hold no data. For one month too, because an import reads all of them.
+    public internal(set) var entries = 0
     /// Workouts with a route.
     public private(set) var routes = 0
     /// The years the records start in.
     public private(set) var years: ClosedRange<Int>?
+    /// When the records of the types whose devices overlap start, to find them in Health again.
+    public private(set) var starts: ClosedRange<Date>?
 
-    /// Reads the export once more, and calls `progress` as `ImportPlan` does, with what it has found so far.
-    public init(_ plan: ImportPlan, progress: (Double, Summary) throws -> Void = { _, _ in }) throws {
-        var decisions = try plan.decisions()
-        var steps = PercentSteps()
-        while let (element, decision) = try decisions.next() {
-            if let fraction = steps.next(decisions.fraction) { try progress(fraction, self) }
-            entries += 1
-            if let year = element["startDate"]?.prefix(4), let year = Int(year) {
-                years = min(years?.lowerBound ?? year, year)...max(years?.upperBound ?? year, year)
-            }
-            let isTyped = element.name == "Record" || element.name == "Correlation"
-            let name = isTyped ? element["type"] ?? "" : element.name
-            guard element.name != "ExportDate" else { continue }
-            let addsUp = !plan.sources(of: name).isEmpty
-            var count = types[name] ?? Count()
-            count.found += 1
-            if addsUp, let unit = element["unit"], let value = element["value"].flatMap(Double.init) {
-                count.total[unit, default: 0] += value
-            }
-            switch decision {
-            case .restoreInGroup:
-                count.restored += 1
-                count.inGroups += 1
-            case .leaveOut(let reason):
-                count.leftOut[reason.rawValue, default: 0] += 1
-            case .restore(let items):
-                count.restored += 1
-                for case .record(let record) in items {
-                    guard addsUp, case .quantity(let value, let unit) = record.value else { continue }
-                    count.restoredTotal[unit, default: 0] += value
-                }
-                if case .workout(let workout)? = items.first, workout.totals.contains(where: { total in
-                    workout.measurements.contains(.init(type: total.type, isSettled: true)) && !plan.hasRecords(of: total.type, from: workout.start, to: workout.end)
-                }) {
-                    count.withoutRecords += 1
-                }
-                if case .workout(let workout)? = items.first, !workout.routes.isEmpty { routes += 1 }
-                if case .record(let record)? = items.first, record.details[OriginKey.fullValue] != nil {
-                    count.trimmed += 1
-                }
-            }
-            types[name] = count
+    init() {}
+
+    /// Reads the export once more, without keeping the months apart.
+    public init(_ plan: ImportPlan) throws {
+        self = try Overview(plan).everything
+    }
+
+    mutating func add(_ element: Element, _ decision: ImportPlan.Decision, _ plan: ImportPlan) {
+        entries += 1
+        if let year = element["startDate"]?.prefix(4), let year = Int(year) {
+            years = min(years?.lowerBound ?? year, year)...max(years?.upperBound ?? year, year)
         }
+        let isTyped = element.name == "Record" || element.name == "Correlation"
+        let name = isTyped ? element["type"] ?? "" : element.name
+        guard element.name != "ExportDate" else { return }
+        let addsUp = !plan.sources(of: name).isEmpty
+        var count = types[name] ?? Count()
+        count.found += 1
+        if addsUp, let unit = element["unit"], let value = element["value"].flatMap(Double.init) {
+            count.total[unit, default: 0] += value
+            if let span = ImportPlan.span(element) { addStart(Date(timeIntervalSince1970: TimeInterval(span.lowerBound))) }
+        }
+        switch decision {
+        case .restoreInGroup:
+            count.restored += 1
+            count.inGroups += 1
+        case .leaveOut(let reason):
+            count.leftOut[reason.rawValue, default: 0] += 1
+        case .restore(let items):
+            count.restored += 1
+            for case .record(let record) in items {
+                guard addsUp, case .quantity(let value, let unit) = record.value else { continue }
+                count.restoredTotal[unit, default: 0] += value
+                // The rest of a shortened record starts later than its entry.
+                addStart(record.start)
+            }
+            if case .workout(let workout)? = items.first, workout.totals.contains(where: { total in
+                workout.measurements.contains(.init(type: total.type, isSettled: true)) && !plan.hasRecords(of: total.type, from: workout.start, to: workout.end)
+            }) {
+                count.withoutRecords += 1
+            }
+            if case .workout(let workout)? = items.first, !workout.routes.isEmpty { routes += 1 }
+            if case .record(let record)? = items.first, record.details[OriginKey.fullValue] != nil {
+                count.trimmed += 1
+            }
+        }
+        types[name] = count
+    }
+
+    private mutating func addStart(_ start: Date) {
+        starts = min(starts?.lowerBound ?? start, start)...max(starts?.upperBound ?? start, start)
     }
 
     // MARK: For the review

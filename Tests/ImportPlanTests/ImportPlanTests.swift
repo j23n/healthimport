@@ -320,6 +320,58 @@ import Testing
         #expect(left == [.leaveOut(.notChosen), .leaveOut(.notYet)])
     }
 
+    @Test func aMonthHoldsWhatStartsInIt() throws {
+        func steps(_ start: String, _ end: String, _ source: String = "Watch") -> String {
+            #"<Record type="HKQuantityTypeIdentifierStepCount" sourceName="\#(source)" unit="count" startDate="\#(start) +0100" endDate="\#(end) +0100" value="60"/>"#
+        }
+        func run(_ start: String, _ end: String) -> String {
+            #"<Workout workoutActivityType="HKWorkoutActivityTypeRunning" startDate="\#(start) +0100" endDate="\#(end) +0100"/>"#
+        }
+        let file = try TestExport(
+            // Midnight here is still January in UTC.
+            steps("2026-01-31 23:50:00", "2026-02-01 00:10:00") + steps("2026-02-01 00:00:00", "2026-02-01 00:20:00", "iPhone")
+                + run("2026-01-31 23:50:00", "2026-02-01 00:10:00") + run("2026-02-28 12:00:00", "2026-02-28 13:00:00") + "<Audiogram/>"
+        )
+        var plan = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())
+        let overview = try Overview(plan), january = Month(year: 2026, month: 1), february = Month(year: 2026, month: 2)
+        #expect(overview.everything.restored(plan.choices) == 4)
+        #expect(overview.months(plan.choices).map(\.month) == [february, january])
+        #expect(overview.months(plan.choices).map(\.restored) == [2, 1], "The run over midnight belongs to neither")
+
+        let summary = overview[february]
+        #expect(summary.entries == 5)
+        #expect(summary.types["HKQuantityTypeIdentifierStepCount"]?.restoredTotal == ["count": 30], "The Watch still wins the time before 00:10")
+        let midnight = Date(timeIntervalSince1970: 1_769_900_400)
+        #expect(summary.starts == midnight...midnight.addingTimeInterval(600))
+        #expect(overview[Month(year: 2025, month: 2)].restored(plan.choices) == 0)
+
+        var all: Set<String> = [], decisions = try plan.decisions()
+        while let (_, decision) = try decisions.next() { all.formUnion(identifiers(decision)) }
+        plan.choices.month = february
+        var chosen: [String] = []
+        decisions = try plan.decisions()
+        while let (_, decision) = try decisions.next() { chosen += identifiers(decision) }
+        #expect(chosen.count == 2)
+        #expect(all.isSuperset(of: chosen), "Importing everything later finds the same records")
+    }
+
+    private func identifiers(_ decision: ImportPlan.Decision) -> [String] {
+        guard case .restore(let items) = decision else { return [] }
+        return items.map { item in
+            switch item {
+            case .record(let record): record.identifier
+            case .group(let group): group.identifier
+            case .workout(let workout): workout.identifier
+            }
+        }
+    }
+
+    @Test(arguments: ["", "2026-1-01 ", "2026-13-01", "26-01-01 1", "2026-0a-01"])
+    func aBrokenDateHasNoMonth(date: String) throws {
+        let file = try TestExport(#"<Record type="HKQuantityTypeIdentifierStepCount" unit="count" startDate="\#(date)" endDate="\#(date)" value="1"/>"#)
+        #expect(try Overview(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())).months(.init()).isEmpty)
+    }
+
     @Test func shortenedRecordsCountAsOverlapped() throws {
         let file = try TestExport(entry(source: "Watch", 0, 10, "100") + entry(source: "iPhone", 0, 10, "90") + entry(source: "iPhone", 5, 20, "90") + entry(source: "iPhone", 30, 40, "90"))
         #expect(try Summary(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())).overlapped == 2)
