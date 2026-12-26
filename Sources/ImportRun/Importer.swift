@@ -28,13 +28,17 @@ public struct Importer<Store: RecordStore>: Sendable {
         var position = 0
         var batch: [PlannedItem] = []
         var allowed: [String: Bool] = [:]
+        var workouts: [PlannedWorkout] = []
 
         while let (_, decision) = try decisions.next() {
             position += 1
             if position.isMultiple(of: 1000) { try Task.checkCancellation() }
+            guard case .restore(let items) = decision else { continue }
+            if case .workout(let workout)? = items.first { workouts.append(workout) }
             // The decisions before the place are made again, because later ones can depend on them.
-            guard position > progress.position, case .restore(let items) = decision else { continue }
+            guard position > progress.position else { continue }
             for item in items {
+                if case .workout = item { continue }
                 guard let types = item.types else {
                     progress.notWritten += 1
                     continue
@@ -61,7 +65,57 @@ public struct Importer<Store: RecordStore>: Sendable {
         try await write(batch, &progress)
         progress.position = position
         try await didSave(progress)
+        try await write(workouts, plan.export, &progress, didSave)
         return progress
+    }
+
+    /// Writes the workouts one by one, once their measurements are in Health.
+    private func write(
+        _ workouts: [PlannedWorkout], _ export: HealthExport, _ progress: inout ImportProgress, _ didSave: @Sendable (ImportProgress) async throws -> Void
+    ) async throws {
+        guard progress.workouts < workouts.count else { return }
+        let isAllowed = await store.canSave(PlannedWorkout.typeName), areRoutesAllowed = await store.canSave(PlannedRoute.typeName)
+        for workout in workouts[progress.workouts...] {
+            try Task.checkCancellation()
+            if isAllowed {
+                do {
+                    switch try await store.save(workout) {
+                    case .saved:
+                        progress.saved += 1
+                        for route in workout.routes {
+                            // One damaged route doesn't stop the others.
+                            let points = areRoutesAllowed ? (try? export.route(at: route.path)) ?? [] : []
+                            try await write(route, points, of: workout, &progress)
+                        }
+                    case .alreadyThere:
+                        progress.alreadyThere += 1
+                    }
+                } catch SaveError.refused(let reason) {
+                    progress.setAside(PlannedWorkout.typeName, workout.start, reason)
+                    progress.refused += 1
+                }
+            } else {
+                progress.notAllowed += 1
+            }
+            progress.workouts += 1
+            try await didSave(progress)
+        }
+    }
+
+    private func write(_ route: PlannedRoute, _ points: [RoutePoint], of workout: PlannedWorkout, _ progress: inout ImportProgress) async throws {
+        guard !points.isEmpty else {
+            progress.routesLost += 1
+            return
+        }
+        do {
+            try await store.save(route, points: points, of: workout)
+            progress.routesSaved += 1
+        } catch .refused(let reason) {
+            progress.routesLost += 1
+            progress.setAside(PlannedRoute.typeName, workout.start, reason)
+        } catch {
+            throw error
+        }
     }
 
     private func write(_ batch: [PlannedItem], _ progress: inout ImportProgress) async throws {
@@ -86,9 +140,7 @@ public struct Importer<Store: RecordStore>: Sendable {
                 try await save(first.partsAsRecords[...], &progress)
             } else {
                 progress.refused += 1
-                if progress.setAside.count < ImportProgress.longestList {
-                    progress.setAside.append(.init(type: first.name, start: first.start ?? .distantPast, reason: reason))
-                }
+                progress.setAside(first.name, first.start ?? .distantPast, reason)
             }
         } catch {
             throw error
@@ -125,6 +177,14 @@ public struct Importer<Store: RecordStore>: Sendable {
     }
 }
 
+private extension ImportProgress {
+    mutating func setAside(_ type: String, _ start: Date, _ reason: String) {
+        if setAside.count < Self.longestList {
+            setAside.append(.init(type: type, start: start, reason: reason))
+        }
+    }
+}
+
 private extension Date {
     var second: Int { Int(timeIntervalSince1970.rounded(.down)) }
 }
@@ -134,7 +194,7 @@ private extension PlannedItem {
         switch self {
         case .record(let record): [record]
         case .group(let group): group.parts
-        case .other: []
+        case .workout, .other: []
         }
     }
 
@@ -143,15 +203,19 @@ private extension PlannedItem {
         if case .group(let group) = self { group.parts.map { .record($0) } } else { [] }
     }
 
-    /// The types it takes permission for, or nil for what isn't written yet.
+    /// The types it takes permission for, or nil for what isn't written with the records.
     var types: Set<String>? {
-        if case .other = self { nil } else { Set(records.map(\.type)) }
+        switch self {
+        case .record, .group: Set(records.map(\.type))
+        case .workout, .other: nil
+        }
     }
 
     var name: String {
         switch self {
         case .record(let record): record.type
         case .group(let group): group.type
+        case .workout: PlannedWorkout.typeName
         case .other(let element, _): element.name
         }
     }
@@ -160,6 +224,7 @@ private extension PlannedItem {
         switch self {
         case .record(let record): record.start
         case .group(let group): group.start
+        case .workout(let workout): workout.start
         case .other: nil
         }
     }

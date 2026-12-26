@@ -1,4 +1,5 @@
 import Foundation
+import HealthExport
 import ImportPlan
 
 /// Where the importer writes: Health, or a stand-in in tests.
@@ -12,8 +13,20 @@ public protocol RecordStore: Sendable {
     /// Saves all of the items or none. Saving an item again, by its identifier, changes nothing.
     func save(_ items: [PlannedItem]) async throws(SaveError)
 
+    /// Saves a workout with the measurements of its time that the importer has saved before. Changes nothing when it's there already.
+    func save(_ workout: PlannedWorkout) async throws(SaveError) -> WorkoutOutcome
+
+    /// Adds a route to a workout that `save` has saved. Changes nothing when it's there already.
+    func save(_ route: PlannedRoute, points: [RoutePoint], of workout: PlannedWorkout) async throws(SaveError)
+
     /// Removes everything the importer ever saved, and nothing else. Returns the number of records.
     func removeAll() async throws -> Int
+}
+
+public enum WorkoutOutcome: Sendable {
+    case saved
+    /// Another app or device saved the same workout.
+    case alreadyThere
 }
 
 public enum SaveError: Error, Equatable {

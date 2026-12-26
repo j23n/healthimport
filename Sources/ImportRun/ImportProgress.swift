@@ -13,12 +13,17 @@ public struct ImportProgress: Codable, Sendable, Equatable {
     public let export: String
     /// How many entries of the export are dealt with.
     public internal(set) var position = 0
-    /// The plan's records and groups, by what happened to them. The parts of a group count when they're saved without it.
+    /// How many of the workouts are dealt with. They come last, because they need their measurements.
+    public internal(set) var workouts = 0
+    /// The plan's records, groups and workouts, by what happened to them. The parts of a group count when they're saved without it.
     public internal(set) var saved = 0
     public internal(set) var alreadyThere = 0
     public internal(set) var notAllowed = 0
     public internal(set) var refused = 0
-    /// Workouts, hearing tests and glasses prescriptions, which the importer doesn't write yet.
+    public internal(set) var routesSaved = 0
+    /// Routes whose file is missing or damaged, that weren't allowed, or that HealthKit refused.
+    public internal(set) var routesLost = 0
+    /// Hearing tests and glasses prescriptions, which the importer doesn't write yet.
     public internal(set) var notWritten = 0
     /// The first refused records. `refused` counts them all.
     public internal(set) var setAside: [SetAside] = []

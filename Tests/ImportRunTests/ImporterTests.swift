@@ -41,12 +41,32 @@ private actor TestStore: RecordStore {
             case .group(let group):
                 if refusesGroups { throw .refused(reason: "no groups") }
                 new[group.identifier] = item
-            case .other: throw .refused(reason: "unexpected")
+            case .workout, .other: throw .refused(reason: "unexpected")
             }
         }
         savesLeft -= 1
         batches.append(items.count)
         saved.merge(new) { $1 }
+    }
+
+    var workouts: [String: (routes: [String: Int], recordsBefore: Int)] = [:]
+    var refusesWorkouts = false
+    var workoutOutcome = WorkoutOutcome.saved
+
+    func setWorkouts(refused: Bool = false, outcome: WorkoutOutcome = .saved) {
+        refusesWorkouts = refused
+        workoutOutcome = outcome
+    }
+
+    func save(_ workout: PlannedWorkout) throws(SaveError) -> WorkoutOutcome {
+        if refusesWorkouts { throw .refused(reason: "no workouts") }
+        if workoutOutcome == .saved, workouts[workout.identifier] == nil { workouts[workout.identifier] = ([:], saved.count) }
+        return workoutOutcome
+    }
+
+    func save(_ route: PlannedRoute, points: [RoutePoint], of workout: PlannedWorkout) throws(SaveError) {
+        guard workouts[workout.identifier] != nil else { throw .refused(reason: "no workout") }
+        workouts[workout.identifier]?.routes[route.identifier] = points.count
     }
 
     func removeAll() -> Int {
@@ -66,7 +86,7 @@ private actor Journal {
     private let store = TestStore()
     private let journal = Journal()
 
-    /// Ten heart rates of 60 to 69, one a minute after noon, a blood pressure and a workout.
+    /// Ten heart rates of 60 to 69, one a minute after noon, a blood pressure and a workout with two routes, one of which is missing.
     init() throws {
         func record(_ type: String, _ minute: Int, _ value: Int, _ unit: String) -> String {
             let time = "2026-01-01 12:0\(minute):00 +0000"
@@ -74,11 +94,13 @@ private actor Journal {
         }
         let pressure = record("BloodPressureSystolic", 0, 118, "mmHg") + record("BloodPressureDiastolic", 0, 76, "mmHg")
         let times = #"startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:00:00 +0000""#
-        file = try TestExport(
-            (0..<10).map { record("HeartRate", $0, 60 + $0, "count/min") }.joined() + pressure
-                + "<Correlation type=\"HKCorrelationTypeIdentifierBloodPressure\" \(times)>\(pressure)</Correlation>"
-                + "<Workout workoutActivityType=\"HKWorkoutActivityTypeRunning\" \(times)/>"
-        )
+        let entries = (0..<10).map { record("HeartRate", $0, 60 + $0, "count/min") }.joined()
+            // The workout comes first, and still has to wait for the records.
+            + "<Workout workoutActivityType=\"HKWorkoutActivityTypeRunning\" \(times)><WorkoutRoute><FileReference path=\"/workout-routes/a.gpx\"/></WorkoutRoute>"
+            + "<WorkoutRoute><FileReference path=\"/workout-routes/b.gpx\"/></WorkoutRoute></Workout>" + pressure
+            + "<Correlation type=\"HKCorrelationTypeIdentifierBloodPressure\" \(times)>\(pressure)</Correlation>"
+        let route = #"<gpx><trk><trkseg><trkpt lat="50" lon="10"><time>2026-01-01T12:00:00Z</time></trkpt></trkseg></trk></gpx>"#
+        file = try TestExport(files: [("export/export.xml", TestExport.xml(entries)), ("export/workout-routes/a.gpx", route)])
         plan = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())
     }
 
@@ -91,17 +113,46 @@ private actor Journal {
     @Test func writesInBatchesAndNotesItsPlace() async throws {
         let end = try await run()
         #expect(await store.batches == [4, 4, 3])
-        #expect(await journal.entries.map(\.position) == [4, 8, 14])
+        #expect(await journal.entries.map(\.position) == [4, 8, 14, 14])
         #expect(await journal.entries.last == end)
-        #expect(end.saved == 11)
-        #expect(end.notWritten == 1)
+        #expect(end.saved == 12)
+        #expect(end.notWritten == 0)
         #expect(end.setAside.isEmpty)
+    }
+
+    @Test func workoutsComeLastWithTheirRoutes() async throws {
+        let end = try await run()
+        let workout = try #require(await store.workouts.values.first)
+        #expect(workout.recordsBefore == 11)
+        #expect(Array(workout.routes.values) == [1])
+        #expect(end.workouts == 1)
+        #expect(end.routesSaved == 1)
+        #expect(end.routesLost == 1)
+        #expect(try await run(from: end) == end, "Nothing is left to do")
+    }
+
+    @Test func aRefusedWorkoutIsSetAside() async throws {
+        await store.setWorkouts(refused: true)
+        let end = try await run()
+        #expect(end.setAside.map(\.type) == ["Workout"])
+        #expect(end.saved == 11)
+        #expect(end.refused == 1)
+        #expect(end.routesSaved == 0)
+    }
+
+    @Test func aWorkoutThatIsThereKeepsItsRoute() async throws {
+        await store.setWorkouts(outcome: .alreadyThere)
+        let end = try await run()
+        #expect(end.saved == 11)
+        #expect(end.alreadyThere == 1)
+        #expect(end.routesSaved == 0)
+        #expect(end.routesLost == 0)
     }
 
     @Test func importingTwiceChangesNothing() async throws {
         _ = try await run()
         let first = await store.saved
-        #expect(try await run(batchSize: 3).saved == 11)
+        #expect(try await run(batchSize: 3).saved == 12)
         #expect(await store.saved == first)
         #expect(await store.removeAll() == 11)
     }
@@ -109,7 +160,7 @@ private actor Journal {
     @Test func oneBadRecordIsSetAside() async throws {
         await store.set(refusedValue: 65)
         let end = try await run()
-        #expect(end.saved == 10)
+        #expect(end.saved == 11)
         #expect(end.refused == 1)
         #expect(end.setAside == [.init(type: "HKQuantityTypeIdentifierHeartRate", start: Date(timeIntervalSince1970: 1_767_269_100), reason: "too much")])
     }
@@ -117,7 +168,7 @@ private actor Journal {
     @Test func aRefusedGroupsPartsAreSavedOnTheirOwn() async throws {
         await store.set(refusesGroups: true)
         let end = try await run()
-        #expect(end.saved == 12)
+        #expect(end.saved == 13)
         #expect(end.refused == 0)
     }
 
@@ -131,7 +182,7 @@ private actor Journal {
         await store.set()
         let copy = try JSONDecoder().decode(ImportProgress.self, from: JSONEncoder().encode(place))
         let end = try await run(from: copy)
-        #expect(end.saved == 11)
+        #expect(end.saved == 12)
         #expect(await store.saved.count == 11)
         #expect(await store.batches == [4, 4, 3])
     }
@@ -143,7 +194,7 @@ private actor Journal {
     @Test func leavesOutWhatThePersonDoesNotAllow() async throws {
         await store.set(forbidden: ["HKQuantityTypeIdentifierBloodPressureDiastolic"])
         let end = try await run()
-        #expect(end.saved == 11, "The other half of the blood pressure is saved on its own")
+        #expect(end.saved == 12, "The other half of the blood pressure is saved on its own")
         #expect(end.notAllowed == 1)
     }
 
@@ -159,6 +210,6 @@ private actor Journal {
         ])
         let end = try await run()
         #expect(end.alreadyThere == 2)
-        #expect(end.saved == 9, "Half a blood pressure doesn't count as one")
+        #expect(end.saved == 10, "Half a blood pressure doesn't count as one")
     }
 }

@@ -40,6 +40,9 @@ struct Overlaps: Sendable {
     /// For each source, the time that the ones before it cover, sorted and without gaps of zero.
     private var covered: [Source: [Span]] = [:]
 
+    /// The time that any source covers.
+    private var everything: [Span] = []
+
     /// The sources in the order in which they win. The Watch comes first, then the iPhone, then the source with the most records.
     private(set) var order: [Source] = []
 
@@ -57,20 +60,16 @@ struct Overlaps: Sendable {
         var union: [Span] = []
         for (index, source) in order.enumerated() {
             if index > 0 { covered[source] = union }
-            if index + 1 < order.count { union = Self.merge(union + (spans[source] ?? [])) }
+            union = Self.merge(union + (spans[source] ?? []))
         }
+        everything = union
         spans = [:]
     }
 
     /// The parts of the span that no better source covers. A moment has no length, so it's either kept or not.
     func uncovered(_ source: Source, _ span: Span) -> [Span] {
         guard let covered = covered[source], !covered.isEmpty else { return [span] }
-        // The first covered span that ends after this one starts.
-        var low = 0, high = covered.count
-        while low < high {
-            let middle = (low + high) / 2
-            if covered[middle].upperBound > span.lowerBound { high = middle } else { low = middle + 1 }
-        }
+        var low = Self.first(in: covered, after: span.lowerBound)
         if span.isEmpty {
             return low < covered.count && covered[low].contains(span.lowerBound) ? [] : [span]
         }
@@ -83,6 +82,21 @@ struct Overlaps: Sendable {
         }
         if from < span.upperBound { parts.append(from..<span.upperBound) }
         return parts
+    }
+
+    func touches(_ span: Span) -> Bool {
+        let index = Self.first(in: everything, after: span.lowerBound)
+        return index < everything.count && everything[index].lowerBound < span.upperBound
+    }
+
+    /// The first span that ends after this time.
+    private static func first(in spans: [Span], after time: Int) -> Int {
+        var low = 0, high = spans.count
+        while low < high {
+            let middle = (low + high) / 2
+            if spans[middle].upperBound > time { high = middle } else { low = middle + 1 }
+        }
+        return low
     }
 
     private static func merge(_ spans: [Span]) -> [Span] {

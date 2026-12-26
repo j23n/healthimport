@@ -220,4 +220,73 @@ import Testing
         #expect(check.offDays.oneSource == check.offDays.less)
         #expect(check.offDays.more == 0)
     }
+
+    // MARK: Workouts
+
+    private func workout(_ attributes: String, _ inside: String = "") -> String {
+        """
+        <Workout workoutActivityType="HKWorkoutActivityTypeRunning" sourceName="Watch" \(attributes) startDate="2026-01-01 12:00:00 +0000" \
+        endDate="2026-01-01 12:30:00 +0000">\(inside)</Workout>
+        """
+    }
+
+    private func workouts(_ decisions: [ImportPlan.Decision]) -> [PlannedWorkout] {
+        decisions.flatMap { decision -> [PlannedWorkout] in
+            guard case .restore(let items) = decision else { return [] }
+            return items.compactMap { if case .workout(let workout) = $0 { workout } else { nil } }
+        }
+    }
+
+    @Test func aWorkoutKeepsItsPausesTotalsAndRoute() throws {
+        let start = Date(timeIntervalSince1970: 1_767_268_800)
+        let planned = try #require(workouts(try decide(workout(#"duration="25" durationUnit="min""#, """
+            <MetadataEntry key="HKIndoorWorkout" value="0"/>
+            <WorkoutEvent type="HKWorkoutEventTypePause" date="2026-01-01 12:10:00 +0000"/>
+            <WorkoutEvent type="HKWorkoutEventTypeResume" date="2026-01-01 12:15:00 +0000"/>
+            <WorkoutEvent type="HKWorkoutEventTypeSegment" date="2026-01-01 12:20:00 +0000" duration="10.01" durationUnit="min"/>
+            <WorkoutEvent type="HKWorkoutEventTypeLap" date="2026-01-01 13:20:00 +0000" duration="1" durationUnit="min"/>
+            <WorkoutActivity uuid="A" startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:30:00 +0000"/>
+            <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" startDate="x" endDate="x" sum="5.1" unit="km"/>
+            <WorkoutStatistics type="HKQuantityTypeIdentifierRunningPower" startDate="x" endDate="x" average="200" unit="W"/>
+            <WorkoutRoute sourceName="Watch"><FileReference path="/workout-routes/a.gpx"/></WorkoutRoute>
+            """))).first)
+        #expect(planned.activityType == 37)
+        #expect(planned.events.map(\.kind) == [1, 2, 7], "The lap lies outside")
+        #expect(planned.events.last?.end == start.addingTimeInterval(1800))
+        #expect(planned.activities.isEmpty)
+        #expect(planned.totals == [.init(type: "HKQuantityTypeIdentifierDistanceWalkingRunning", value: 5.1, unit: "km")])
+        #expect(planned.measurements == [
+            .init(type: "HKQuantityTypeIdentifierHeartRate", isSettled: false), .init(type: "HKQuantityTypeIdentifierRunningPower", isSettled: false),
+            .init(type: "HKQuantityTypeIdentifierActiveEnergyBurned", isSettled: true), .init(type: "HKQuantityTypeIdentifierBasalEnergyBurned", isSettled: true),
+            .init(type: "HKQuantityTypeIdentifierDistanceWalkingRunning", isSettled: true),
+        ])
+        #expect(planned.routes.map(\.path) == ["/workout-routes/a.gpx"])
+        #expect(planned.details["HKIndoorWorkout"] == .boolean(false))
+        #expect(planned.details[OriginKey.duration] == .quantity(1500, unit: "s"))
+        #expect(planned.details[OriginKey.statistics] == .text("HKQuantityTypeIdentifierDistanceWalkingRunning 5.1 km; HKQuantityTypeIdentifierRunningPower 200 W"))
+    }
+
+    @Test func anOldWorkoutHasItsTotalsInAttributes() throws {
+        let planned = workouts(try decide(workout(#"totalDistance="5" totalDistanceUnit="km" totalEnergyBurned="0" totalEnergyBurnedUnit="kcal""#)
+            .replacingOccurrences(of: "TypeRunning", with: "TypeCycling")))
+        #expect(planned.first?.totals == [.init(type: "HKQuantityTypeIdentifierDistanceCycling", value: 5, unit: "km")])
+    }
+
+    @Test func aWorkoutWithSeveralSportsKeepsThem() throws {
+        let planned = workouts(try decide(workout("", """
+            <WorkoutActivity uuid="A" startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:10:00 +0000"/>
+            <WorkoutActivity uuid="B" workoutActivityType="HKWorkoutActivityTypeCycling" startDate="2026-01-01 12:10:00 +0000" duration="5" durationUnit="min"/>
+            """)))
+        #expect(planned.first?.activities.map(\.activityType) == [37, 13])
+        #expect(planned.first?.activities.last?.end == Date(timeIntervalSince1970: 1_767_268_800 + 900))
+    }
+
+    @Test func theSummaryCountsWorkoutsWhoseDistanceHasNoRecords() throws {
+        let distance = #"totalDistance="5" totalDistanceUnit="km""#
+        for (minutes, expected) in [((10, 20), 0), ((40, 50), 1)] {
+            let file = try TestExport(entry(type: "HKQuantityTypeIdentifierDistanceWalkingRunning", source: "iPhone", minutes.0, minutes.1, "1", unit: "km") + workout(distance))
+            let summary = try Summary(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()))
+            #expect(summary.types["Workout"]?.withoutRecords == expected)
+        }
+    }
 }

@@ -31,6 +31,9 @@ func show(_ summary: Summary) {
         if count.trimmed > 0 { line += ", \(count.trimmed) of them shortened" }
         if count.inGroups > 0 { line += ", \(count.inGroups) of them inside a food or blood pressure entry" }
         print(line)
+        if count.withoutRecords > 0 {
+            print("    \(count.withoutRecords) of them have a distance or energy without any record behind it, which is kept as a note")
+        }
         for (reason, number) in count.leftOut.sorted(by: { $0.key < $1.key }) {
             print("    \(number) left out: \(reason)")
         }

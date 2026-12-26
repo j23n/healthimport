@@ -55,6 +55,11 @@ public struct ImportPlan: Sendable {
         overlaps[type]?.order ?? []
     }
 
+    /// Whether the export has any record of this type in this time. Only for types whose devices overlap.
+    public func hasRecords(of type: String, from start: Date, to end: Date) -> Bool {
+        overlaps[type]?.touches(Int(start.timeIntervalSince1970)..<Int(end.timeIntervalSince1970)) ?? false
+    }
+
     /// Each entry with its decision, in the order of the export.
     public func decisions() throws -> Decisions {
         Decisions(plan: self, items: try export.items(), partsLeft: parts)
@@ -90,8 +95,8 @@ public struct ImportPlan: Sendable {
         case "Correlation":
             return Self.decideGroup(element, coverage)
         case "Workout":
-            guard let kind = element["workoutActivityType"], coverage.workoutTypes[kind] != nil else { return .leaveOut(.unknownType) }
-            return Self.span(element) == nil ? .leaveOut(.unreadable) : .restore([.other(element, identifier: Fingerprint(element).text)])
+            guard let kind = element["workoutActivityType"].flatMap({ coverage.workoutTypes[$0] }) else { return .leaveOut(.unknownType) }
+            return Self.workout(element, activityType: kind, coverage).map { .restore([.workout($0)]) } ?? .leaveOut(.unreadable)
         case "Audiogram", "VisionPrescription":
             return .restore([.other(element, identifier: Fingerprint(element).text)])
         case "ActivitySummary", "ClinicalRecord", "Me":
@@ -176,7 +181,15 @@ public struct ImportPlan: Sendable {
     }
 
     /// The details HealthKit would accept, and where the entry comes from.
-    private static func details(_ element: Element, _ coverage: Coverage) -> [String: DetailValue] {
+    static func details(_ element: Element, _ coverage: Coverage) -> [String: DetailValue] {
+        var details = healthKitDetails(element, coverage)
+        details[OriginKey.source] = element["sourceName"].map { .text($0) }
+        details[OriginKey.sourceVersion] = element["sourceVersion"].map { .text($0) }
+        details[OriginKey.creationDate] = Self.date(element["creationDate"]).map { .date($0) }
+        return details
+    }
+
+    static func healthKitDetails(_ element: Element, _ coverage: Coverage) -> [String: DetailValue] {
         var details: [String: DetailValue] = [:]
         for (key, text) in element.metadata {
             // Apple's internal ones are closed to apps, and the importer sets its own sync identifier.
@@ -185,9 +198,6 @@ public struct ImportPlan: Sendable {
             if key == "HKTimeZone", TimeZone(identifier: text) == nil { continue }
             details[key] = key.hasPrefix("HK") ? coverage.detail(key).flatMap { Self.detail($0, text) } : .text(text)
         }
-        details[OriginKey.source] = element["sourceName"].map { .text($0) }
-        details[OriginKey.sourceVersion] = element["sourceVersion"].map { .text($0) }
-        details[OriginKey.creationDate] = Self.date(element["creationDate"]).map { .date($0) }
         return details
     }
 
@@ -205,16 +215,16 @@ public struct ImportPlan: Sendable {
         }
     }
 
-    private static func number(_ text: String?) -> Double? {
+    static func number(_ text: String?) -> Double? {
         text.flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil }
     }
 
-    private static func date(_ text: String?) -> Date? {
+    static func date(_ text: String?) -> Date? {
         text.flatMap(Timestamp.record).map { Date(timeIntervalSince1970: TimeInterval($0)) }
     }
 
     /// In seconds since 1970. Nil when a date is missing or the entry ends before it starts.
-    private static func span(_ element: Element) -> Range<Int>? {
+    static func span(_ element: Element) -> Range<Int>? {
         guard let start = element["startDate"].flatMap(Timestamp.record), let end = element["endDate"].flatMap(Timestamp.record), start <= end else { return nil }
         return start..<end
     }
