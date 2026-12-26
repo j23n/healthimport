@@ -17,8 +17,12 @@ import Testing
     @Test func everyWritableQuantityTakesItsUnit() throws {
         for (name, type) in try Coverage.bundled().types where type.write == .yes && type.kind == .quantity && sampleType(name) != nil {
             let unit = try #require(type.unit)
-            let sample = try #require(try record(name, .quantity(0.5, unit: unit)).healthKitSample() as? HKQuantitySample, "\(name)")
-            #expect(sample.quantity.doubleValue(for: HKUnit(from: unit)) == 0.5)
+            // HealthKit wants to know what insulin was for, and Health always says it.
+            let details: [String: DetailValue] = name == "HKQuantityTypeIdentifierInsulinDelivery" ? [HKMetadataKeyInsulinDeliveryReason: .integer(1)] : [:]
+            #expect(throws: Never.self, "\(name)") {
+                let sample = try #require(try record(name, .quantity(0.5, unit: unit), details: details).healthKitSample() as? HKQuantitySample)
+                #expect(sample.quantity.doubleValue(for: HKUnit(from: unit)) == 0.5)
+            }
         }
     }
 
