@@ -6,13 +6,16 @@ import ImportRun
 
 /// Health on this device.
 public struct HealthKitStore: RecordStore {
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
     /// The types the importer writes and this version of iOS has, by Apple's identifier.
-    private let types: [String: HKSampleType]
+    let types: [String: HKSampleType]
 
     public init(coverage: Coverage) {
         var types: [String: HKSampleType] = [:]
         for (name, type) in coverage.types where type.write == .yes {
+            types[name] = sampleType(name)
+        }
+        for name in [PlannedWorkout.typeName, PlannedRoute.typeName] {
             types[name] = sampleType(name)
         }
         self.types = types
@@ -70,25 +73,29 @@ public struct HealthKitStore: RecordStore {
     public func save(_ items: [PlannedItem]) async throws(SaveError) {
         do {
             try await store.save(items.map { try $0.healthKitObject() })
-        } catch let error as Unusable {
-            throw .refused(reason: error.description)
-        } catch let error as HKError {
-            switch error.code {
-            case .errorHealthDataUnavailable, .errorHealthDataRestricted, .errorDatabaseInaccessible, .errorUserCanceled:
-                throw .unavailable(reason: error.localizedDescription)
-            default:
-                throw .refused(reason: error.localizedDescription)
-            }
         } catch {
-            throw .unavailable(reason: error.localizedDescription)
+            throw saveError(error)
+        }
+    }
+
+    func saveError(_ error: any Error) -> SaveError {
+        if let error = error as? SaveError { return error }
+        if let error = error as? Unusable { return .refused(reason: error.description) }
+        guard let error = error as? HKError else { return .unavailable(reason: error.localizedDescription) }
+        switch error.code {
+        case .errorHealthDataUnavailable, .errorHealthDataRestricted, .errorDatabaseInaccessible, .errorUserCanceled:
+            return .unavailable(reason: error.localizedDescription)
+        default:
+            return .refused(reason: error.localizedDescription)
         }
     }
 
     public func removeAll() async throws -> Int {
         let mine = HKQuery.predicateForObjects(from: HKSource.default())
-        // Groups first, because they hold records of the other types.
-        let groups = types.values.filter { $0 is HKCorrelationType }
-        let allowed = types.values.filter { !($0 is HKCorrelationType) && store.authorizationStatus(for: $0) == .sharingAuthorized }
+        // Routes, workouts and groups first, because they hold records of the other types.
+        let holders = [PlannedRoute.typeName, PlannedWorkout.typeName].compactMap { types[$0] }.filter { store.authorizationStatus(for: $0) == .sharingAuthorized }
+        let groups = holders + types.values.filter { $0 is HKCorrelationType }
+        let allowed = types.values.filter { !($0 is HKCorrelationType) && !holders.contains($0) && store.authorizationStatus(for: $0) == .sharingAuthorized }
         var removed = 0
         var problem: (any Error)?
         for type in groups + allowed {

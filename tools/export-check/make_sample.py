@@ -55,17 +55,34 @@ def blood_pressure(moment):
            f'startDate="{stamp(moment)}" endDate="{stamp(moment)}">\n{parts} </Correlation>\n')
 
 
+def workout_records(start):
+    for minute in range(30):
+        moment = start + timedelta(minutes=minute)
+        yield record(Q + "DistanceWalkingRunning", moment, 1, "0.17", "km")
+        yield record(Q + "ActiveEnergyBurned", moment, 1, 11, "kcal")
+    # The iPhone measured the same run.
+    yield record(Q + "DistanceWalkingRunning", start, 30, 5, "km", source=PHONE)
+
+
 def workout(start, number):
     end = start + timedelta(minutes=30)
+    middle = stamp(start + timedelta(minutes=15))
     span = f'startDate="{stamp(start)}" endDate="{stamp(end)}"'
     return (f' <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30" durationUnit="min" {WATCH} creationDate="{stamp(end)}" {span}>'
             + detail("HKIndoorWorkout", 0) + detail("HKWeatherTemperature", "50 degF") + detail("HKAverageMETs", "8.5 kcal/hr·kg")
             + f'<WorkoutEvent type="HKWorkoutEventTypeSegment" date="{stamp(start)}" duration="8" durationUnit="min"/>'
+            + f'<WorkoutEvent type="HKWorkoutEventTypeLap" date="{stamp(start)}" duration="30.01" durationUnit="min"/>'
+            + f'<WorkoutEvent type="HKWorkoutEventTypePause" date="{middle}"/>'
+            + f'<WorkoutEvent type="HKWorkoutEventTypeResume" date="{stamp(start + timedelta(minutes=17))}"/>'
+            + f'<WorkoutActivity uuid="1" startDate="{stamp(start)}" endDate="{middle}" duration="15" durationUnit="min"/>'
+            + f'<WorkoutActivity uuid="2" startDate="{middle}" endDate="{stamp(end)}" duration="13" durationUnit="min"/>'
             + f'<WorkoutStatistics type="{Q}DistanceWalkingRunning" {span} sum="5.1" unit="km"/>'
+            + f'<WorkoutStatistics type="{Q}ActiveEnergyBurned" {span} sum="330" unit="kcal"/>'
             + f'<WorkoutRoute {WATCH} creationDate="{stamp(end)}" {span}><FileReference path="/workout-routes/route_{number}.gpx"/></WorkoutRoute></Workout>\n')
 
 
 def route(start):
+    start -= timedelta(hours=1)  # routes are in UTC, and the rest is an hour ahead
     points = "".join(
         f'<trkpt lon="{10 + math.cos(i / 50) / 100:.6f}" lat="{50 + math.sin(i / 50) / 100:.6f}"><ele>40</ele>'
         f"<time>{(start + timedelta(seconds=i)).strftime('%Y-%m-%dT%H:%M:%SZ')}</time>"
@@ -118,6 +135,8 @@ def write(path, days=30, with_gaps=False, seed=1):
                 for part in blood_pressure(start):
                     put(part)
                 if day % 7 == 0:
+                    for part in workout_records(start + timedelta(hours=18)):
+                        put(part)
                     put(workout(start + timedelta(hours=18), day))
                 put(f' <ActivitySummary dateComponents="{start:%Y-%m-%d}" activeEnergyBurned="400" activeEnergyBurnedUnit="kcal"/>\n')
             if with_gaps:

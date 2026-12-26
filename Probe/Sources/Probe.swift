@@ -388,18 +388,43 @@ final class Probe {
         let steps = try await mySteps()
         let second = try await importer.run(plan, from: start) { _ in }
         let stepsAgain = try await mySteps()
+        let workouts = try await myWorkouts()
         let removed = try await health.removeAll()
         let stepsLeft = try await mySteps()
         let removedLater = try await health.removeAll()
 
         let result = "saved \(first.saved), refused \(first.refused), not allowed \(first.notAllowed), already there \(first.alreadyThere); "
             + "\(Int(steps.rounded())) of \(Int(expected.rounded())) steps, \(Int(stepsAgain.rounded())) after a second import; "
+            + "\(workouts); "
             + "undo removed \(removed) records and left \(Int(stepsLeft.rounded())) steps"
             + (removedLater > 0 ? ", but missed \(removedLater) records" : "")
-        guard first.saved > 0, first.refused == 0, second.saved == first.saved, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0, removedLater == 0 else {
+        guard first.saved > 0, first.refused == 0, second.saved == first.saved, workouts == Self.sampleWorkout, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0, removedLater == 0 else {
             throw Refusal(description: result + (first.setAside.first.map { "; \($0.type): \($0.reason)" } ?? ""))
         }
         return result
+    }
+
+    /// The sample's run, as its export describes it.
+    private static let sampleWorkout = "1 workout of 28 minutes with 5100 m, 330 kcal, 7 heart rates, 4 events, 2 activities, 1 route of 300 places"
+
+    /// What this app's workouts have, to compare with the sample.
+    private func myWorkouts() async throws -> String {
+        let mine = HKQuery.predicateForObjects(from: HKSource.default())
+        let found = try await HKSampleQueryDescriptor(predicates: [.workout(mine)], sortDescriptors: []).result(for: store)
+        guard let workout = found.first else { return "no workout" }
+        func sum(_ type: HKQuantityTypeIdentifier, _ unit: HKUnit) -> Int {
+            Int((workout.statistics(for: HKQuantityType(type))?.sumQuantity()?.doubleValue(for: unit) ?? 0).rounded())
+        }
+        let inside = HKQuery.predicateForObjects(from: workout)
+        let rates = try await HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: inside)], sortDescriptors: []).result(for: store)
+        let routes = try await HKSampleQueryDescriptor(predicates: [.workoutRoute(inside)], sortDescriptors: []).result(for: store)
+        var places = 0
+        for route in routes {
+            for try await _ in HKWorkoutRouteQueryDescriptor(route).results(for: store) { places += 1 }
+        }
+        return "\(found.count) workout of \(Int((workout.duration / 60).rounded())) minutes with \(sum(.distanceWalkingRunning, .meter())) m, "
+            + "\(sum(.activeEnergyBurned, .kilocalorie())) kcal, \(rates.count) heart rates, \(workout.workoutEvents?.count ?? 0) events, "
+            + "\(workout.workoutActivities.count) activities, \(routes.count) route of \(places) places"
     }
 
     /// All steps this app has saved.

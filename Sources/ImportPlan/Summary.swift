@@ -10,6 +10,8 @@ public struct Summary: Codable, Sendable, Equatable {
         public var trimmed = 0
         /// Restored with the blood pressure or food entry they are a part of.
         public var inGroups = 0
+        /// Workouts with a distance or energy that no record of the export explains, so it only stays as a note.
+        public var withoutRecords = 0
         public var leftOut: [String: Int] = [:]
         /// For types whose devices overlap: the sum of all records, and of what's restored, by unit.
         public var total: [String: Double] = [:]
@@ -46,6 +48,11 @@ public struct Summary: Codable, Sendable, Equatable {
                 for case .record(let record) in items {
                     guard addsUp, case .quantity(let value, let unit) = record.value else { continue }
                     count.restoredTotal[unit, default: 0] += value
+                }
+                if case .workout(let workout)? = items.first, workout.totals.contains(where: { total in
+                    workout.measurements.contains(.init(type: total.type, isSettled: true)) && !plan.hasRecords(of: total.type, from: workout.start, to: workout.end)
+                }) {
+                    count.withoutRecords += 1
                 }
                 if case .record(let record)? = items.first, record.details[OriginKey.fullValue] != nil {
                     count.trimmed += 1

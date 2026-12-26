@@ -61,7 +61,8 @@ public struct PlannedGroup: Sendable, Equatable {
 public enum PlannedItem: Sendable, Equatable {
     case record(PlannedRecord)
     case group(PlannedGroup)
-    /// A workout, hearing test or glasses prescription, as the export has it.
+    case workout(PlannedWorkout)
+    /// A hearing test or glasses prescription, as the export has it.
     case other(Element, identifier: String)
 }
 
@@ -85,4 +86,7 @@ public enum OriginKey {
     public static let creationDate = "com.j23n.healthimport.creationDate"
     /// The record's value before the time another device covers was taken out.
     public static let fullValue = "com.j23n.healthimport.fullValue"
+    /// A workout's duration without its pauses, and its statistics. HealthKit works them out again from what the workout has.
+    public static let duration = "com.j23n.healthimport.duration"
+    public static let statistics = "com.j23n.healthimport.statistics"
 }

@@ -31,3 +31,4 @@ An iPhone app, planned, that reads an Apple Health export and writes it back int
 - **A record's identifier is a contract.** Changing `Fingerprint` makes every earlier import count as new. The `OriginKey` names are in people's Health data, so they stay too.
 - **A made-up export goes through Health on every Mac run.** `make probe` imports it twice, compares the steps with the plan and undoes it, and fails when any of that is wrong.
 - **An export never fits in memory.** Read it with `items()`, and keep only what a decision needs.
+- **Workouts are written last,** because they take records that are already in Health.
