@@ -1,0 +1,13 @@
+*.xcodeproj/
+.build/
+.swiftpm/
+Signing.xcconfig
+.DS_Store
+__pycache__/
+*.log
+# Exports and the reports about them hold personal health data.
+*.zip
+export.xml
+export_cda.xml
+apple_health_export/
+export-check-results/
