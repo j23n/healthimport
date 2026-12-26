@@ -42,6 +42,14 @@ import Testing
         #expect(throws: Unusable.self) { try record("HKQuantityTypeIdentifierStepCount", .quantity(1, unit: unit)).healthKitSample() }
     }
 
+    @Test func aSoundLevelWithoutLengthGetsTheShortestOne() throws {
+        let planned = record("HKQuantityTypeIdentifierHeadphoneAudioExposure", .quantity(60, unit: "dBASPL"))
+        let sample = try planned.healthKitSample()
+        #expect(sample.startDate == planned.start)
+        #expect(sample.endDate > planned.start && sample.endDate.timeIntervalSince(planned.start) < 1)
+        #expect(try record("HKQuantityTypeIdentifierStepCount", .quantity(1, unit: "count")).healthKitSample().endDate == planned.start)
+    }
+
     @Test func aTypeThisSystemDoesNotHaveIsAnError() {
         #expect(throws: Unusable.self) { try record("HKQuantityTypeIdentifierMadeUp", .quantity(1, unit: "count")).healthKitSample() }
     }

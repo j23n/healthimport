@@ -181,6 +181,8 @@ public struct ImportPlan: Sendable {
         for (key, text) in element.metadata {
             // Apple's internal ones are closed to apps, and the importer sets its own sync identifier.
             if key.hasPrefix("_HK") || key.hasSuffix("SyncIdentifier") || key.hasSuffix("SyncVersion") { continue }
+            // HealthKit refuses the whole record for a time zone it doesn't know.
+            if key == "HKTimeZone", TimeZone(identifier: text) == nil { continue }
             details[key] = key.hasPrefix("HK") ? coverage.detail(key).flatMap { Self.detail($0, text) } : .text(text)
         }
         details[OriginKey.source] = element["sourceName"].map { .text($0) }

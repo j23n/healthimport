@@ -131,10 +131,16 @@ import Testing
 
     @Test func whatCannotBeRestoredSaysWhy() throws {
         #expect(try decide(
-            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min") + entry(type: "HKCategoryTypeIdentifierMenopausalState", 0, 0, "HKCategoryValueMenopausalStateNone", unit: nil)
+            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min")
                 + entry(type: "HKQuantityTypeIdentifierNew", 0, 1, "1") + entry(0, 1, "8,5") + entry(0, 1, "nan") + entry(5, 1, "1") + entry(0, 1, "1", unit: nil)
                 + entry(type: "HKCategoryTypeIdentifierSleepAnalysis", 0, 1, "HKCategoryValueSleepAnalysisNew", unit: nil) + "<ActivitySummary/><StateOfMind/>"
-        ) == [.closedToApps, .untried, .unknownType, .unreadable, .unreadable, .unreadable, .unreadable, .unreadable, .closedToApps, .unknownType].map { .leaveOut($0) })
+        ) == [.closedToApps, .unknownType, .unreadable, .unreadable, .unreadable, .unreadable, .unreadable, .closedToApps, .unknownType].map { .leaveOut($0) })
+    }
+
+    @Test func aTimeZoneNobodyKnowsIsLeftOut() throws {
+        let kept = restored(try decide(entry(0, 1, "1", inside: #"<MetadataEntry key="HKTimeZone" value="Made/Up"/>"#)))
+        #expect(kept.count == 1)
+        #expect(kept.first?.details["HKTimeZone"] == nil)
     }
 
     @Test func aCategoryGetsHealthKitsNumber() throws {

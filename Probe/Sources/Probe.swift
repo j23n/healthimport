@@ -390,11 +390,13 @@ final class Probe {
         let stepsAgain = try await mySteps()
         let removed = try await health.removeAll()
         let stepsLeft = try await mySteps()
+        let removedLater = try await health.removeAll()
 
         let result = "saved \(first.saved), refused \(first.refused), not allowed \(first.notAllowed), already there \(first.alreadyThere); "
             + "\(Int(steps.rounded())) of \(Int(expected.rounded())) steps, \(Int(stepsAgain.rounded())) after a second import; "
             + "undo removed \(removed) records and left \(Int(stepsLeft.rounded())) steps"
-        guard first.saved > 0, first.refused == 0, second.saved == first.saved, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0 else {
+            + (removedLater > 0 ? ", but missed \(removedLater) records" : "")
+        guard first.saved > 0, first.refused == 0, second.saved == first.saved, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0, removedLater == 0 else {
             throw Refusal(description: result + (first.setAside.first.map { "; \($0.type): \($0.reason)" } ?? ""))
         }
         return result
