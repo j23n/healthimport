@@ -34,7 +34,7 @@ class Agreement(unittest.TestCase):
             if answer:
                 self.assertEqual(count["leftOut"], {answer: count["found"]}, name)
             else:
-                self.assertLessEqual(set(count["leftOut"]), {"overlapped", "partOfGroup", "unreadable", "unknownType"}, name)
+                self.assertLessEqual(set(count["leftOut"]), {"overlapped", "unreadable", "unknownType"}, name)
         return plan
 
     def test_a_complete_export(self):
@@ -45,7 +45,9 @@ class Agreement(unittest.TestCase):
         self.assertEqual(steps["trimmed"], 30 * 24)
         # Each hour, 10 of the iPhone's 30 minutes with 300 steps are its own.
         self.assertAlmostEqual(steps["total"]["count"] - steps["restoredTotal"]["count"], 30 * 24 * 200)
-        self.assertEqual(plan["HKQuantityTypeIdentifierBloodPressureSystolic"]["leftOut"], {"partOfGroup": 30})
+        pressure = plan["HKQuantityTypeIdentifierBloodPressureSystolic"]
+        self.assertEqual((pressure["restored"], pressure["inGroups"], pressure["leftOut"]), (30, 30, {}))
+        self.assertEqual(plan["HKCorrelationTypeIdentifierBloodPressure"]["restored"], 30)
 
     def test_an_export_with_gaps(self):
         make_sample.write(self.path, with_gaps=True)

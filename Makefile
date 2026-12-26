@@ -37,7 +37,7 @@ test-tools:
 probe: project
 	@mkdir -p '$(dir $(PROBE_REPORT))' && rm -f '$(PROBE_REPORT)'
 	TEST_RUNNER_PROBE_REPORT='$(PROBE_REPORT)' $(MAKE) --no-print-directory test-app UNSIGNED="$(SIGNED_LOCALLY)"
-	python3 tools/probe_report.py '$(PROBE_REPORT)' | tee '$(dir $(PROBE_REPORT))report.md'
+	@set -o pipefail; python3 tools/probe_report.py '$(PROBE_REPORT)' | tee '$(dir $(PROBE_REPORT))report.md'
 
 ci-linux: test
 

@@ -6,7 +6,8 @@ import Testing
 @Suite struct HealthExportTests {
     private func names(_ export: HealthExport) throws -> [String] {
         var names: [String] = []
-        try export.forEachItem { names.append($0.name) }
+        var items = try export.items()
+        while let item = try items.next() { names.append(item.name) }
         return names
     }
 

@@ -26,6 +26,16 @@ public struct PlannedRecord: Sendable, Equatable {
     public var identifier: String
     public var device: Device?
     public var details: [String: DetailValue]
+
+    public init(type: String, value: Value, start: Date, end: Date, identifier: String, device: Device?, details: [String: DetailValue]) {
+        self.type = type
+        self.value = value
+        self.start = start
+        self.end = end
+        self.identifier = identifier
+        self.device = device
+        self.details = details
+    }
 }
 
 /// Blood pressure or food: records that belong together.
@@ -36,6 +46,16 @@ public struct PlannedGroup: Sendable, Equatable {
     public var device: Device?
     public var details: [String: DetailValue]
     public var parts: [PlannedRecord]
+
+    public init(type: String, start: Date, end: Date, identifier: String, device: Device?, details: [String: DetailValue], parts: [PlannedRecord]) {
+        self.type = type
+        self.start = start
+        self.end = end
+        self.identifier = identifier
+        self.device = device
+        self.details = details
+        self.parts = parts
+    }
 }
 
 public enum PlannedItem: Sendable, Equatable {
@@ -56,8 +76,6 @@ public enum Omission: String, Codable, Sendable, CaseIterable {
     case unreadable
     /// Another device measured the same time.
     case overlapped
-    /// The export repeats the parts of blood pressure and food on their own.
-    case partOfGroup
 }
 
 /// The details in which the importer keeps what HealthKit replaces with the importer's own.

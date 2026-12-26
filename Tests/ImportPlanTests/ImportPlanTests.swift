@@ -8,9 +8,10 @@ import Testing
 @Suite struct ImportPlanTests {
     private func decide(_ entries: String) throws -> [ImportPlan.Decision] {
         let file = try TestExport(entries)
-        var decisions: [ImportPlan.Decision] = []
-        try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()).forEach { decisions.append($1) }
-        return decisions
+        var decisions = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()).decisions()
+        var all: [ImportPlan.Decision] = []
+        while let next = try decisions.next() { all.append(next.decision) }
+        return all
     }
 
     private func restored(_ decisions: [ImportPlan.Decision]) -> [PlannedRecord] {
@@ -106,7 +107,7 @@ import Testing
         let decisions = try decide(parts + parts + single + """
         <Correlation type="HKCorrelationTypeIdentifierBloodPressure" sourceName="Cuff" startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:00:00 +0000">\(parts)</Correlation>
         """)
-        #expect(decisions[0...1] == [.leaveOut(.partOfGroup), .leaveOut(.partOfGroup)])
+        #expect(decisions[0...1] == [.restoreInGroup, .restoreInGroup])
         #expect(restored(Array(decisions[2...4])).count == 3, "A second copy and another reading are records of their own")
         guard case .restore(let items) = decisions[5], case .group(let group)? = items.first else {
             Issue.record("No group")
@@ -115,14 +116,31 @@ import Testing
         #expect(group.parts.map(\.value) == [.quantity(118, unit: "mmHg"), .quantity(76, unit: "mmHg")])
     }
 
+    @Test func thePartsOfAGroupThatCannotBeRestoredStandForThemselves() throws {
+        let good = entry(type: "HKQuantityTypeIdentifierDietaryProtein", 0, 0, "20", unit: "g")
+        for bad in [entry(type: "HKQuantityTypeIdentifierDietaryNew", 0, 0, "1", unit: "g"), entry(type: "HKQuantityTypeIdentifierDietaryIron", 0, 0, "x", unit: "mg")] {
+            let decisions = try decide(good + bad + """
+            <Correlation type="HKCorrelationTypeIdentifierFood" startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:00:00 +0000">\(good)\(bad)</Correlation>
+            """)
+            #expect(restored(decisions).map(\.type) == ["HKQuantityTypeIdentifierDietaryProtein"])
+            #expect(!decisions.contains(.restoreInGroup))
+        }
+    }
+
     // MARK: Values and details
 
     @Test func whatCannotBeRestoredSaysWhy() throws {
         #expect(try decide(
-            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min") + entry(type: "HKCategoryTypeIdentifierMenopausalState", 0, 0, "HKCategoryValueMenopausalStateNone", unit: nil)
+            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min")
                 + entry(type: "HKQuantityTypeIdentifierNew", 0, 1, "1") + entry(0, 1, "8,5") + entry(0, 1, "nan") + entry(5, 1, "1") + entry(0, 1, "1", unit: nil)
                 + entry(type: "HKCategoryTypeIdentifierSleepAnalysis", 0, 1, "HKCategoryValueSleepAnalysisNew", unit: nil) + "<ActivitySummary/><StateOfMind/>"
-        ) == [.closedToApps, .untried, .unknownType, .unreadable, .unreadable, .unreadable, .unreadable, .unreadable, .closedToApps, .unknownType].map { .leaveOut($0) })
+        ) == [.closedToApps, .unknownType, .unreadable, .unreadable, .unreadable, .unreadable, .unreadable, .closedToApps, .unknownType].map { .leaveOut($0) })
+    }
+
+    @Test func aTimeZoneNobodyKnowsIsLeftOut() throws {
+        let kept = restored(try decide(entry(0, 1, "1", inside: #"<MetadataEntry key="HKTimeZone" value="Made/Up"/>"#)))
+        #expect(kept.count == 1)
+        #expect(kept.first?.details["HKTimeZone"] == nil)
     }
 
     @Test func aCategoryGetsHealthKitsNumber() throws {
@@ -155,5 +173,51 @@ import Testing
         #expect(steps.leftOut == ["overlapped": 1])
         #expect(steps.total == ["count": 490])
         #expect(steps.restoredTotal == ["count": 290])
+    }
+
+    @Test func theOverlapCheckComparesDaysWithTheRing() throws {
+        func energy(_ source: String, _ value: String) -> String { entry(type: "HKQuantityTypeIdentifierActiveEnergyBurned", source: source, 0, 10, value, unit: "kcal") }
+        func ring(_ day: String, _ value: String, _ unit: String = "kcal") -> String {
+            "<ActivitySummary dateComponents=\"\(day)\" activeEnergyBurned=\"\(value)\" activeEnergyBurnedUnit=\"\(unit)\"/>"
+        }
+        let entries = energy("Watch", "102") + energy("iPhone", "98") + ring("2026-01-02", "300") + ring("2026-01-03", "0")
+        for summary in [ring("2026-01-01", "100"), ring("2026-01-01", "418.4", "kJ")] {
+            let file = try TestExport(entries + summary)
+            let check = try OverlapCheck(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()))
+            #expect(check.days == 1, "Days without records or energy don't count")
+            #expect(abs(check.restored.median - 0.02) < 0.0001)
+            #expect(check.restored.within5Percent == 1)
+            #expect(abs(check.restored.overall - 0.02) < 0.0001)
+            #expect(check.everything.within10Percent == 0)
+            #expect(abs(check.everything.median - 1) < 0.0001)
+        }
+    }
+
+    @Test func theOverlapCheckFindsMonthsInAnotherTimeZone() throws {
+        // Each day has its energy at 20:00 where the person was, which is 5:00 on the next day in the export.
+        var entries = ""
+        for day in 1...20 {
+            let next = String(format: "2026-01-%02d", day + 1), energy = 200 + day * 37 % 300
+            entries += """
+            <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Watch" unit="kcal" startDate="\(next) 05:00:00 +0900" \
+            endDate="\(next) 05:20:00 +0900" value="\(energy)"/>
+            <ActivitySummary dateComponents="\(String(format: "2026-01-%02d", day))" activeEnergyBurned="\(energy)" activeEnergyBurnedUnit="kcal"/>
+            """
+        }
+        // A day whose ring counted something that the records don't have.
+        entries += """
+        <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Watch" unit="kcal" startDate="2026-03-01 12:00:00 +0900" \
+        endDate="2026-03-01 12:20:00 +0900" value="100"/>
+        <ActivitySummary dateComponents="2026-03-01" activeEnergyBurned="300" activeEnergyBurnedUnit="kcal"/>
+        """
+        let file = try TestExport(entries)
+        let check = try OverlapCheck(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()))
+        #expect(check.restored.within10Percent < 0.5)
+        #expect(check.movedMonths == 1)
+        #expect(check.days == 20, "The first day has no records on its own date")
+        #expect(abs(check.shifted.within2Percent - 0.95) < 0.0001)
+        #expect(abs(check.offDays.less - 0.05) < 0.0001)
+        #expect(check.offDays.oneSource == check.offDays.less)
+        #expect(check.offDays.more == 0)
     }
 }

@@ -8,6 +8,8 @@ public struct Summary: Codable, Sendable, Equatable {
         public var restored = 0
         /// Restored without the time another device covers.
         public var trimmed = 0
+        /// Restored with the blood pressure or food entry they are a part of.
+        public var inGroups = 0
         public var leftOut: [String: Int] = [:]
         /// For types whose devices overlap: the sum of all records, and of what's restored, by unit.
         public var total: [String: Double] = [:]
@@ -17,12 +19,16 @@ public struct Summary: Codable, Sendable, Equatable {
     /// By Apple's identifier, or by the element's name for entries without one.
     public private(set) var types: [String: Count] = [:]
 
-    public init(_ plan: ImportPlan) throws {
+    /// Reads the export once more, and calls `progress` as `ImportPlan` does.
+    public init(_ plan: ImportPlan, progress: (Double) -> Void = { _ in }) throws {
         var types: [String: Count] = [:]
-        try plan.forEach { element, decision in
+        var decisions = try plan.decisions()
+        var steps = PercentSteps()
+        while let (element, decision) = try decisions.next() {
+            if let fraction = steps.next(decisions.fraction) { progress(fraction) }
             let isTyped = element.name == "Record" || element.name == "Correlation"
             let name = isTyped ? element["type"] ?? "" : element.name
-            guard element.name != "ExportDate" else { return }
+            guard element.name != "ExportDate" else { continue }
             let addsUp = !plan.sources(of: name).isEmpty
             var count = types[name] ?? Count()
             count.found += 1
@@ -30,6 +36,9 @@ public struct Summary: Codable, Sendable, Equatable {
                 count.total[unit, default: 0] += value
             }
             switch decision {
+            case .restoreInGroup:
+                count.restored += 1
+                count.inGroups += 1
             case .leaveOut(let reason):
                 count.leftOut[reason.rawValue, default: 0] += 1
             case .restore(let items):
