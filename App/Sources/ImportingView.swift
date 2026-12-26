@@ -33,7 +33,7 @@ struct ImportingView: View {
                     }
                 }
             }
-            .navigationTitle(isRunning ? "Writing to Health" : "Import paused")
+            .fittingTitle(isRunning ? "Writing to Health" : "Import paused")
             .safeAreaInset(edge: .bottom) {
                 ActionBar {
                     if isRunning {

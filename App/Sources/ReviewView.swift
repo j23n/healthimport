@@ -51,7 +51,7 @@ private struct ReviewList: View {
             }
         }
         .tint(Color("Button"))
-        .navigationTitle("\(total.formatted()) records")
+        .fittingTitle("\(total.formatted()) records")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { model.startOver() }

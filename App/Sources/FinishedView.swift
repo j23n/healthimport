@@ -23,7 +23,7 @@ struct FinishedView: View {
                     if !progress.setAside.isEmpty { setAside(progress.setAside) }
                 }
             }
-            .navigationTitle("Your data is back")
+            .fittingTitle("Your data is back")
             .task { await model.compare() }
             .safeAreaInset(edge: .bottom) {
                 ActionBar {
@@ -38,7 +38,7 @@ struct FinishedView: View {
         Section {
             ForEach(model.comparisons) { comparison in
                 LabeledContent {
-                    Text("\(comparison.inHealth, format: .number.precision(.fractionLength(0))) \(unit(comparison.unit))").monospacedDigit()
+                    Text("\(comparison.inHealth, format: .number.precision(.fractionLength(0)))\(unit(comparison.unit))").monospacedDigit()
                 } label: {
                     Text(TypeName.readable(comparison.type))
                     Text("Planned: \(comparison.planned, format: .number.precision(.fractionLength(0)))").monospacedDigit()
@@ -49,7 +49,7 @@ struct FinishedView: View {
         }
     }
 
-    private func unit(_ unit: String) -> String { unit == "count" ? "" : unit }
+    private func unit(_ unit: String) -> String { unit == "count" ? "" : " \(unit)" }
 
     private func setAside(_ records: [ImportProgress.SetAside]) -> some View {
         Section("Set aside") {

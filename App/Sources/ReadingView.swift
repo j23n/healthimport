@@ -23,7 +23,7 @@ struct ReadingView: View {
                     }
                 }
             }
-            .navigationTitle("Reading the export")
+            .fittingTitle("Reading the export")
             .safeAreaInset(edge: .bottom) {
                 ActionBar { QuietButton("Cancel") { model.startOver() } }
             }
