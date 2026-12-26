@@ -2,7 +2,7 @@ import CZlib
 import Foundation
 
 /// A made-up export on disk, which goes away with it.
-public final class TestExport {
+public final class TestExport: Sendable {
     public let url: URL
 
     /// Files by path, in a zip that isn't compressed.

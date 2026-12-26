@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares what HealthKit did in the probe with coverage.json.
+"""Compares what HealthKit did in the probe with coverage.json. Fails when the made-up export wasn't imported right.
 
     python3 tools/probe_report.py .build/probe/report.json
 """
@@ -47,8 +47,14 @@ def compare(report, types):
     return lines
 
 
+def import_failed(report):
+    """Whether the check of the importer itself failed, or is missing. The other checks only find out what HealthKit does."""
+    return not any(c["name"].startswith("Import") and not c["result"].startswith("FAILED") for c in report["checks"])
+
+
 if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8") as file:
         report = json.load(file)
     with open(COVERAGE, encoding="utf-8") as file:
         print("\n".join(compare(report, json.load(file)["types"])))
+    sys.exit(import_failed(report))

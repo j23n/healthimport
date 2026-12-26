@@ -1,0 +1,153 @@
+import Coverage
+import Foundation
+import HealthExport
+import ImportPlan
+@testable import ImportRun
+import TestExports
+import Testing
+
+/// Health in memory: all or nothing, and one record for each identifier.
+private actor TestStore: RecordStore {
+    var saved: [String: PlannedItem] = [:]
+    var batches: [Int] = []
+    var refusedValue: Double?
+    var savesLeft = Int.max
+    var forbidden: Set<String> = []
+    var others: [String: [StoredRecord]] = [:]
+
+    func set(refusedValue: Double? = nil, savesLeft: Int = .max, forbidden: Set<String> = [], others: [String: [StoredRecord]] = [:]) {
+        self.refusedValue = refusedValue
+        self.savesLeft = savesLeft
+        self.forbidden = forbidden
+        self.others = others
+    }
+
+    func canSave(_ type: String) -> Bool { !forbidden.contains(type) }
+
+    func others(_ type: String, unit: String?, from start: Date, to end: Date) -> [StoredRecord] {
+        (others[type] ?? []).filter { $0.start >= start && $0.start <= end }
+    }
+
+    func save(_ items: [PlannedItem]) throws(SaveError) {
+        guard savesLeft > 0 else { throw .unavailable(reason: "locked") }
+        var new: [String: PlannedItem] = [:]
+        for item in items {
+            switch item {
+            case .record(let record):
+                if let refusedValue, record.value == .quantity(refusedValue, unit: "count/min") { throw .refused(reason: "too much") }
+                new[record.identifier] = item
+            case .group(let group): new[group.identifier] = item
+            case .other: throw .refused(reason: "unexpected")
+            }
+        }
+        savesLeft -= 1
+        batches.append(items.count)
+        saved.merge(new) { $1 }
+    }
+
+    func removeAll() -> Int {
+        defer { saved = [:] }
+        return saved.count
+    }
+}
+
+private actor Journal {
+    var entries: [ImportProgress] = []
+    func add(_ progress: ImportProgress) { entries.append(progress) }
+}
+
+@Suite struct ImporterTests {
+    private let file: TestExport
+    private let plan: ImportPlan
+    private let store = TestStore()
+    private let journal = Journal()
+
+    /// Ten heart rates of 60 to 69, one a minute after noon, a blood pressure and a workout.
+    init() throws {
+        func record(_ type: String, _ minute: Int, _ value: Int, _ unit: String) -> String {
+            let time = "2026-01-01 12:0\(minute):00 +0000"
+            return "<Record type=\"HKQuantityTypeIdentifier\(type)\" unit=\"\(unit)\" startDate=\"\(time)\" endDate=\"\(time)\" value=\"\(value)\"/>"
+        }
+        let pressure = record("BloodPressureSystolic", 0, 118, "mmHg") + record("BloodPressureDiastolic", 0, 76, "mmHg")
+        let times = #"startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:00:00 +0000""#
+        file = try TestExport(
+            (0..<10).map { record("HeartRate", $0, 60 + $0, "count/min") }.joined() + pressure
+                + "<Correlation type=\"HKCorrelationTypeIdentifierBloodPressure\" \(times)>\(pressure)</Correlation>"
+                + "<Workout workoutActivityType=\"HKWorkoutActivityTypeRunning\" \(times)/>"
+        )
+        plan = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())
+    }
+
+    private var start: ImportProgress { ImportProgress(export: plan.export.fingerprint) }
+
+    private func run(from progress: ImportProgress? = nil, batchSize: Int = 4) async throws -> ImportProgress {
+        try await Importer(store: store, batchSize: batchSize).run(plan, from: progress ?? start) { await journal.add($0) }
+    }
+
+    @Test func writesInBatchesAndNotesItsPlace() async throws {
+        let end = try await run()
+        #expect(await store.batches == [4, 4, 3])
+        #expect(await journal.entries.map(\.position) == [4, 8, 14])
+        #expect(await journal.entries.last == end)
+        #expect(end.saved == 11)
+        #expect(end.notWritten == 1)
+        #expect(end.setAside.isEmpty)
+    }
+
+    @Test func importingTwiceChangesNothing() async throws {
+        _ = try await run()
+        let first = await store.saved
+        #expect(try await run(batchSize: 3).saved == 11)
+        #expect(await store.saved == first)
+        #expect(await store.removeAll() == 11)
+    }
+
+    @Test func oneBadRecordIsSetAside() async throws {
+        await store.set(refusedValue: 65)
+        let end = try await run()
+        #expect(end.saved == 10)
+        #expect(end.refused == 1)
+        #expect(end.setAside == [.init(type: "HKQuantityTypeIdentifierHeartRate", start: Date(timeIntervalSince1970: 1_767_269_100), reason: "too much")])
+    }
+
+    @Test func continuesAfterAStop() async throws {
+        await store.set(savesLeft: 2)
+        await #expect(throws: SaveError.unavailable(reason: "locked")) { try await run() }
+        let place = try #require(await journal.entries.last)
+        #expect(place.position == 8)
+        #expect(place.refused == 0)
+
+        await store.set()
+        let copy = try JSONDecoder().decode(ImportProgress.self, from: JSONEncoder().encode(place))
+        let end = try await run(from: copy)
+        #expect(end.saved == 11)
+        #expect(await store.saved.count == 11)
+        #expect(await store.batches == [4, 4, 3])
+    }
+
+    @Test func refusesAnotherExportsPlace() async {
+        await #expect(throws: ImportError.anotherExport) { try await run(from: ImportProgress(export: "other")) }
+    }
+
+    @Test func leavesOutWhatThePersonDoesNotAllow() async throws {
+        await store.set(forbidden: ["HKQuantityTypeIdentifierBloodPressureDiastolic"])
+        let end = try await run()
+        #expect(end.saved == 10)
+        #expect(end.notAllowed == 1, "A group needs all of its types")
+    }
+
+    @Test func leavesOutWhatIsAlreadyThere() async throws {
+        func stored(_ seconds: Double, _ value: Double) -> StoredRecord {
+            let time = Date(timeIntervalSince1970: 1_767_268_800 + seconds)
+            return StoredRecord(start: time, end: time, value: value)
+        }
+        await store.set(others: [
+            // The first two are the same up to rounding. The third has another value, the fourth another time.
+            "HKQuantityTypeIdentifierHeartRate": [stored(0.4, 60), stored(60.9, 61.0001), stored(120, 90), stored(182, 63)],
+            "HKQuantityTypeIdentifierBloodPressureSystolic": [stored(0, 118)],
+        ])
+        let end = try await run()
+        #expect(end.alreadyThere == 2)
+        #expect(end.saved == 9, "Half a blood pressure doesn't count as one")
+    }
+}

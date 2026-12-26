@@ -1,6 +1,6 @@
 import unittest
 
-from probe_report import compare
+from probe_report import compare, import_failed
 
 
 class ProbeReport(unittest.TestCase):
@@ -20,6 +20,12 @@ class ProbeReport(unittest.TestCase):
         self.assertIn("- 2 hours: Flow, Sleep", text)
         self.assertIn("- Steps: fine", text)
         self.assertNotIn("`Right`", text)
+
+    def test_a_failed_import_fails(self):
+        def report(*results): return {"checks": [{"name": "Import, import again and undo", "result": r} for r in results] + [{"name": "Food", "result": "FAILED: x"}]}
+        self.assertFalse(import_failed(report("saved 9")))
+        self.assertTrue(import_failed(report("FAILED: saved 8")))
+        self.assertTrue(import_failed(report()))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-#import "ObjCException.h"
+#import "ObjCExceptions.h"
 
 NSString *HIExceptionReason(void (NS_NOESCAPE ^block)(void)) {
     @try {

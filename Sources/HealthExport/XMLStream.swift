@@ -11,7 +11,7 @@ public enum ExportError: Error, Equatable {
     case endsEarly
 }
 
-/// Reads XML in pieces and hands over the elements it's asked for, each with everything inside it.
+/// Reads XML in pieces and collects the elements it's asked for, each with everything inside it.
 ///
 /// Foundation's parser stops at an export's document type, which is malformed in some iOS versions, and
 /// at control characters, which some apps write into their data. This reader skips both. It knows
@@ -19,9 +19,10 @@ public enum ExportError: Error, Equatable {
 struct XMLStream {
     /// The document type as written, once it was read.
     private(set) var documentType = ""
+    /// The elements read so far. Whoever feeds the stream takes them out.
+    var items: [Element] = []
 
     private let isItem: (_ name: String, _ depth: Int) -> Bool
-    private let onItem: (Element) throws -> Void
     private var buffer: [UInt8] = []
     private var consumed = 0
     /// The names of the open elements outside an item.
@@ -30,12 +31,11 @@ struct XMLStream {
     private var building: [Element] = []
     private var sawRoot = false
 
-    init(isItem: @escaping (_ name: String, _ depth: Int) -> Bool, onItem: @escaping (Element) throws -> Void) {
+    init(isItem: @escaping (_ name: String, _ depth: Int) -> Bool) {
         self.isItem = isItem
-        self.onItem = onItem
     }
 
-    mutating func feed(_ bytes: UnsafeRawBufferPointer) throws {
+    mutating func feed(_ bytes: some Collection<UInt8>) throws {
         buffer.append(contentsOf: bytes)
         let input = buffer
         buffer = []
@@ -182,7 +182,7 @@ struct XMLStream {
         sawRoot = true
         if !building.isEmpty || isItem(element.name, open.count) {
             building.append(element)
-            if isEmpty { try closeBuilding() }
+            if isEmpty { closeBuilding() }
         } else if !isEmpty {
             open.append(element.name)
         }
@@ -191,16 +191,16 @@ struct XMLStream {
     private mutating func close(_ name: String, offset: Int) throws {
         if let last = building.last {
             guard last.name == name else { throw ExportError.malformed(offset: offset) }
-            try closeBuilding()
+            closeBuilding()
         } else {
             guard open.popLast() == name else { throw ExportError.malformed(offset: offset) }
         }
     }
 
-    private mutating func closeBuilding() throws {
+    private mutating func closeBuilding() {
         let element = building.removeLast()
         if building.isEmpty {
-            try onItem(element)
+            items.append(element)
         } else {
             building[building.count - 1].children.append(element)
         }

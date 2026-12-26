@@ -8,9 +8,10 @@ import Testing
 @Suite struct ImportPlanTests {
     private func decide(_ entries: String) throws -> [ImportPlan.Decision] {
         let file = try TestExport(entries)
-        var decisions: [ImportPlan.Decision] = []
-        try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()).forEach { decisions.append($1) }
-        return decisions
+        var decisions = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()).decisions()
+        var all: [ImportPlan.Decision] = []
+        while let next = try decisions.next() { all.append(next.decision) }
+        return all
     }
 
     private func restored(_ decisions: [ImportPlan.Decision]) -> [PlannedRecord] {

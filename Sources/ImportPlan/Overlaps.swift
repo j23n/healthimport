@@ -31,7 +31,7 @@ public struct Source: Hashable, Sendable, Codable {
 }
 
 /// Finds the time that a better source covers too, for one type.
-struct Overlaps {
+struct Overlaps: Sendable {
     /// Half-open, in seconds since 1970.
     typealias Span = Range<Int>
 

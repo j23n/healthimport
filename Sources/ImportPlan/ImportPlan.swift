@@ -5,15 +5,15 @@ import HealthExport
 /// Decides what happens to each entry of an export. It doesn't touch HealthKit.
 ///
 /// Making a plan reads the export once, to learn which times each device covers and which records are
-/// parts of a group. `forEach` reads it again and hands over the decisions, so a large export never has to fit in memory.
-public struct ImportPlan {
+/// parts of a group. `decisions` reads it again, so a large export never has to fit in memory.
+public struct ImportPlan: Sendable {
     public enum Decision: Sendable, Equatable {
         /// More than one when another device covers a time in the middle.
         case restore([PlannedItem])
         case leaveOut(Omission)
     }
 
-    private let export: HealthExport
+    public let export: HealthExport
     private let coverage: Coverage
     private var overlaps: [String: Overlaps] = [:]
     /// How often each part of a group occurs in the groups.
@@ -24,7 +24,8 @@ public struct ImportPlan {
         self.coverage = coverage
         var overlaps: [String: Overlaps] = [:]
         var parts: [Fingerprint: Int] = [:]
-        try export.forEachItem { element in
+        var items = try export.items()
+        while let element = try items.next() {
             if element.name == "Correlation" {
                 for part in element.children where part.name == "Record" {
                     parts[Fingerprint(part), default: 0] += 1
@@ -47,24 +48,32 @@ public struct ImportPlan {
         overlaps[type]?.order ?? []
     }
 
-    /// Hands over each entry with its decision, in the order of the export.
-    public func forEach(_ body: (Element, Decision) throws -> Void) throws {
-        var partsLeft = parts
-        try export.forEachItem { element in
+    /// Each entry with its decision, in the order of the export.
+    public func decisions() throws -> Decisions {
+        Decisions(plan: self, items: try export.items(), partsLeft: parts)
+    }
+
+    public struct Decisions {
+        fileprivate let plan: ImportPlan
+        fileprivate var items: ItemReader
+        fileprivate var partsLeft: [Fingerprint: Int]
+
+        public mutating func next() throws -> (entry: Element, decision: Decision)? {
+            guard let element = try items.next() else { return nil }
             if element.name == "Record", !partsLeft.isEmpty {
                 let fingerprint = Fingerprint(element)
                 if let left = partsLeft[fingerprint] {
                     partsLeft[fingerprint] = left > 1 ? left - 1 : nil
-                    return try body(element, .leaveOut(.partOfGroup))
+                    return (element, .leaveOut(.partOfGroup))
                 }
             }
-            try body(element, decide(element))
+            return (element, plan.decide(element))
         }
     }
 
     // MARK: Decisions
 
-    private func decide(_ element: Element) -> Decision {
+    fileprivate func decide(_ element: Element) -> Decision {
         switch element.name {
         case "Record":
             return decideRecord(element)

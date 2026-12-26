@@ -19,10 +19,11 @@ public struct Summary: Codable, Sendable, Equatable {
 
     public init(_ plan: ImportPlan) throws {
         var types: [String: Count] = [:]
-        try plan.forEach { element, decision in
+        var decisions = try plan.decisions()
+        while let (element, decision) = try decisions.next() {
             let isTyped = element.name == "Record" || element.name == "Correlation"
             let name = isTyped ? element["type"] ?? "" : element.name
-            guard element.name != "ExportDate" else { return }
+            guard element.name != "ExportDate" else { continue }
             let addsUp = !plan.sources(of: name).isEmpty
             var count = types[name] ?? Count()
             count.found += 1

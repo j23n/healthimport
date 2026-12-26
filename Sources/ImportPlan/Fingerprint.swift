@@ -5,7 +5,7 @@ import HealthExport
 /// It leaves out the device, because its description holds a memory address, and reads the dates as
 /// moments, because an export writes them in the time zone the phone is in. Swift's own hashes
 /// change with every launch.
-struct Fingerprint: Hashable {
+struct Fingerprint: Hashable, Sendable {
     private(set) var value: UInt64 = 0xcbf2_9ce4_8422_2325  // FNV-1a
 
     init(_ element: Element) {

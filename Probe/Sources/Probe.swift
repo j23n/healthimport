@@ -1,7 +1,12 @@
 import CoreLocation
 import Coverage
 import Foundation
+import HealthExport
 import HealthKit
+import HealthWriter
+import ImportPlan
+import ImportRun
+import ObjCExceptions
 import UIKit
 
 /// Saves a made-up record of each type, tries what the importer will rely on, and removes everything again.
@@ -42,6 +47,8 @@ final class Probe {
             await check("Glasses prescription") { try await self.savePrescription() }
             await check("Light intensity details") { try await self.saveLightIntensity() }
             await check("Remove everything again") { try await self.removeAll(granted) }
+            state = .running("Importing a made-up export")
+            await check("Import, import again and undo") { try await self.importSample(coverage) }
             try writeReport()
             state = .finished
         } catch {
@@ -366,6 +373,42 @@ final class Probe {
             }
         }
         return "\(removed) records removed" + (problems.isEmpty ? "" : ", problems: \(problems.joined(separator: "; "))")
+    }
+
+    /// Runs the importer on the export that the build made with `tools/export-check/make_sample.py`.
+    private func importSample(_ coverage: Coverage) async throws -> String {
+        guard let url = Bundle.main.url(forResource: "sample", withExtension: "zip") else { throw Refusal(description: "The app has no sample.zip") }
+        let plan = try ImportPlan(export: HealthExport(url: url), coverage: coverage)
+        let expected = try Summary(plan).types[HKQuantityTypeIdentifier.stepCount.rawValue]?.restoredTotal["count"] ?? 0
+        let health = HealthKitStore(coverage: coverage)
+        let importer = Importer(store: health)
+        let start = ImportProgress(export: plan.export.fingerprint)
+
+        let first = try await importer.run(plan, from: start) { _ in }
+        let steps = try await mySteps()
+        let second = try await importer.run(plan, from: start) { _ in }
+        let stepsAgain = try await mySteps()
+        let removed = try await health.removeAll()
+        let stepsLeft = try await mySteps()
+
+        let result = "saved \(first.saved), refused \(first.refused), not allowed \(first.notAllowed), already there \(first.alreadyThere); "
+            + "\(Int(steps.rounded())) of \(Int(expected.rounded())) steps, \(Int(stepsAgain.rounded())) after a second import; "
+            + "undo removed \(removed) records and left \(Int(stepsLeft.rounded())) steps"
+        guard first.saved > 0, first.refused == 0, second.saved == first.saved, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0 else {
+            throw Refusal(description: result + (first.setAside.first.map { "; \($0.type): \($0.reason)" } ?? ""))
+        }
+        return result
+    }
+
+    /// All steps this app has saved.
+    private func mySteps() async throws -> Double {
+        let mine = HKQuery.predicateForObjects(from: HKSource.default())
+        let query = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: HKQuantityType(.stepCount), predicate: mine), options: .cumulativeSum)
+        do {
+            return try await query.result(for: store)?.sumQuantity()?.doubleValue(for: .count()) ?? 0
+        } catch let error as HKError where error.code == .errorNoData {
+            return 0
+        }
     }
 
     // MARK: The report

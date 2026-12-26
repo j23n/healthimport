@@ -4,16 +4,13 @@ import Testing
 @Suite struct XMLStreamTests {
     /// Fed in pieces of the given size, since a piece can end anywhere.
     private func items(_ text: String, piece: Int = 1000) throws -> [Element] {
-        var items: [Element] = []
-        try withoutActuallyEscaping({ (element: Element) in items.append(element) }) { onItem in
-            var stream = XMLStream(isItem: { _, depth in depth == 1 }, onItem: onItem)
-            let bytes = Array(text.utf8)
-            for start in stride(from: 0, to: bytes.count, by: piece) {
-                try bytes[start..<min(start + piece, bytes.count)].withUnsafeBytes { try stream.feed($0) }
-            }
-            try stream.finish()
+        var stream = XMLStream { _, depth in depth == 1 }
+        let bytes = Array(text.utf8)
+        for start in stride(from: 0, to: bytes.count, by: piece) {
+            try stream.feed(bytes[start..<min(start + piece, bytes.count)])
         }
-        return items
+        try stream.finish()
+        return stream.items
     }
 
     @Test(arguments: [1, 2, 3, 7, 1000])
