@@ -19,7 +19,6 @@ private struct ReviewList: View {
     @Environment(ImportModel.self) private var model
     let summary: Summary
 
-    private var overlapped: Int { summary.leftOut(for: .overlapped).reduce(0) { $0 + $1.count } }
     private var lost: Int { NotRestoredView.reasons.flatMap { summary.leftOut(for: $0.omission) }.reduce(0) { $0 + $1.count } }
     private var total: Int { summary.restored(model.choices) }
 
@@ -37,9 +36,9 @@ private struct ReviewList: View {
                 Text("Will be written to Health")
             }
             Section {
-                if overlapped > 0 {
-                    NavigationLink { OverlapsView(summary: summary, overlapped: overlapped) } label: {
-                        CountRow(name: "Same time on two devices", count: overlapped)
+                if summary.overlapped > 0 {
+                    NavigationLink { OverlapsView(summary: summary) } label: {
+                        CountRow(name: "Same time on two devices", count: summary.overlapped)
                     }
                 }
                 if lost > 0 {
@@ -91,7 +90,6 @@ struct OverlapsView: View {
     @Environment(ImportModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let summary: Summary
-    let overlapped: Int
 
     var body: some View {
         @Bindable var model = model
@@ -102,7 +100,7 @@ struct OverlapsView: View {
                 Picker("Which records to keep", selection: $model.choices.keepsEveryDevice) {
                     VStack(alignment: .leading) {
                         Text("Keep one device").fontWeight(.semibold)
-                        Text("The Watch first, then the iPhone. Leaves out \(overlapped.formatted()) records. Totals stay right.")
+                        Text("The Watch first, then the iPhone. Shortens or leaves out \(summary.overlapped.formatted()) records. Totals stay right.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     .tag(false)

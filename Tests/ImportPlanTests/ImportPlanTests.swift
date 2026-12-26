@@ -320,6 +320,11 @@ import Testing
         #expect(left == [.leaveOut(.notChosen), .leaveOut(.notYet)])
     }
 
+    @Test func shortenedRecordsCountAsOverlapped() throws {
+        let file = try TestExport(entry(source: "Watch", 0, 10, "100") + entry(source: "iPhone", 0, 10, "90") + entry(source: "iPhone", 5, 20, "90") + entry(source: "iPhone", 30, 40, "90"))
+        #expect(try Summary(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())).overlapped == 2)
+    }
+
     @Test func readingCanBeStopped() throws {
         struct Stop: Error {}
         let file = try TestExport(entry(0, 10, "100"))

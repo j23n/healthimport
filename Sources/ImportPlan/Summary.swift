@@ -105,6 +105,11 @@ public struct Summary: Codable, Sendable, Equatable {
         return names
     }
 
+    /// The entries of a time that another device covers: those left out, and those that keep only the rest of their time.
+    public var overlapped: Int {
+        types.values.reduce(0) { $0 + $1.trimmed + ($1.leftOut[Omission.overlapped.rawValue] ?? 0) }
+    }
+
     /// How many entries were left out for this reason, by type, the most first.
     public func leftOut(for reason: Omission) -> [(type: String, count: Int)] {
         types.compactMap { name, count in count.leftOut[reason.rawValue].map { (name, $0) } }.sorted { ($1.count, $0.type) < ($0.count, $1.type) }
