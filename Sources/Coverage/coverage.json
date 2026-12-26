@@ -102,7 +102,7 @@
     "HKCategoryValueVaginalBleedingNone": 5,
     "HKCategoryValueVaginalBleedingUnspecified": 1
    },
-   "write": "test",
+   "write": "yes",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierBleedingAfterPregnancy": {
@@ -1279,7 +1279,7 @@
   "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD": {
    "kind": "quantity",
    "unit": "ms",
-   "write": "test"
+   "write": "yes"
   },
   "HKQuantityTypeIdentifierHeartRateVariabilitySDNN": {
    "kind": "quantity",
@@ -1294,7 +1294,7 @@
   "HKQuantityTypeIdentifierHipCircumference": {
    "kind": "quantity",
    "unit": "m",
-   "write": "test"
+   "write": "yes"
   },
   "HKQuantityTypeIdentifierInhalerUsage": {
    "kind": "quantity",

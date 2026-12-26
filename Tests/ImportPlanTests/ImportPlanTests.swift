@@ -119,7 +119,7 @@ import Testing
 
     @Test func whatCannotBeRestoredSaysWhy() throws {
         #expect(try decide(
-            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min") + entry(type: "HKQuantityTypeIdentifierHipCircumference", 0, 1, "1", unit: "m")
+            entry(type: "HKQuantityTypeIdentifierAppleExerciseTime", 0, 1, "1", unit: "min") + entry(type: "HKCategoryTypeIdentifierMenopausalState", 0, 0, "HKCategoryValueMenopausalStateNone", unit: nil)
                 + entry(type: "HKQuantityTypeIdentifierNew", 0, 1, "1") + entry(0, 1, "8,5") + entry(0, 1, "nan") + entry(5, 1, "1") + entry(0, 1, "1", unit: nil)
                 + entry(type: "HKCategoryTypeIdentifierSleepAnalysis", 0, 1, "HKCategoryValueSleepAnalysisNew", unit: nil) + "<ActivitySummary/><StateOfMind/>"
         ) == [.closedToApps, .untried, .unknownType, .unreadable, .unreadable, .unreadable, .unreadable, .unreadable, .closedToApps, .unknownType].map { .leaveOut($0) })

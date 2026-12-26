@@ -144,7 +144,9 @@ final class Probe {
     }
 
     private func sample(_ sampleType: HKSampleType, _ type: Coverage.DataType, value: Int) -> HKObject? {
-        let end = start.addingTimeInterval(60)
+        // Some types, such as the menopausal state, only take a moment.
+        let isMoment = sampleType.isMaximumDurationRestricted && sampleType.maximumAllowedDuration == 0
+        let end = isMoment ? start : start.addingTimeInterval(60)
         if let quantityType = sampleType as? HKQuantityType, let unit = type.unit {
             let quantity = HKQuantity(unit: HKUnit(from: unit), doubleValue: Self.plausible[unit] ?? 1)
             let metadata: [String: Any] = quantityType == HKQuantityType(.insulinDelivery)
