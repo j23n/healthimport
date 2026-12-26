@@ -55,7 +55,9 @@ final class ImportUITests: XCTestCase {
     @MainActor
     private func tapRow(_ name: String, in app: XCUIApplication) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }
+        // A row behind the bar at the bottom counts as hittable, but the bar gets the tap.
+        let bar = app.buttons["Continue"]
+        for _ in 0..<10 where !(row.exists && row.isHittable && row.frame.maxY < bar.frame.minY) { app.swipeUp() }
         row.tap()
     }
 
