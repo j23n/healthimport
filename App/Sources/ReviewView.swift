@@ -82,7 +82,8 @@ private struct ReviewList: View {
 
     private func note(_ group: Summary.Group) -> String {
         let count = group.restored.formatted()
-        return group.category == .workouts && summary.routes > 0 ? "\(count), \(summary.routes.formatted()) with a route" : count
+        guard group.category == .workouts, summary.routes > 0 else { return count }
+        return summary.routes == group.restored ? "\(count), all with a route" : "\(count), \(summary.routes.formatted()) of them with a route"
     }
 }
 
