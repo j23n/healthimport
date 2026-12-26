@@ -4,7 +4,7 @@ import Foundation
 import HealthKit
 import UIKit
 
-/// Saves one made-up record of each type, tries what the importer will rely on, and removes everything again.
+/// Saves a made-up record of each type, tries what the importer will rely on, and removes everything again.
 @MainActor @Observable
 final class Probe {
     enum State: Equatable {
@@ -121,28 +121,38 @@ final class Probe {
                 report.types.append(.init(name: name, outcome: .notGranted, longestSeconds: longest))
                 continue
             }
-            do {
-                try await save { self.sample(sampleType, type) }
-                report.types.append(.init(name: name, outcome: .saved, longestSeconds: longest))
-            } catch {
-                report.types.append(.init(name: name, outcome: .refused, detail: describe(error), longestSeconds: longest))
+            var accepted = 0, refusals: [String] = []
+            for (value, number) in values(of: type) {
+                do {
+                    try await save { self.sample(sampleType, type, value: number) }
+                    accepted += 1
+                } catch {
+                    refusals.append([value, describe(error)].filter { !$0.isEmpty }.joined(separator: ": "))
+                }
             }
+            report.types.append(.init(
+                name: name, outcome: accepted > 0 ? .saved : .refused,
+                detail: refusals.isEmpty ? nil : refusals.joined(separator: "; "), longestSeconds: longest
+            ))
         }
         report.types.sort { $0.name < $1.name }
     }
 
-    private func sample(_ sampleType: HKSampleType, _ type: Coverage.DataType) -> HKObject? {
+    /// Every value of a category, and one nameless value for a quantity.
+    private func values(of type: Coverage.DataType) -> [(String, Int)] {
+        type.kind == .category ? (type.values ?? [:]).sorted { $0.value < $1.value }.map { ($0.key, $0.value) } : [("", 1)]
+    }
+
+    private func sample(_ sampleType: HKSampleType, _ type: Coverage.DataType, value: Int) -> HKObject? {
         let end = start.addingTimeInterval(60)
         if let quantityType = sampleType as? HKQuantityType, let unit = type.unit {
             let quantity = HKQuantity(unit: HKUnit(from: unit), doubleValue: Self.plausible[unit] ?? 1)
-            return HKQuantitySample(type: quantityType, quantity: quantity, start: start, end: end)
+            let metadata: [String: Any] = quantityType == HKQuantityType(.insulinDelivery)
+                ? [HKMetadataKeyInsulinDeliveryReason: HKInsulinDeliveryReason.basal.rawValue] : [:]
+            return HKQuantitySample(type: quantityType, quantity: quantity, start: start, end: end, metadata: metadata)
         }
-        if let categoryType = sampleType as? HKCategoryType, let values = type.values {
-            // "Not applicable" is listed for every type, but only counts where nothing else is.
-            let own = values.filter { $0.key != "HKCategoryValueNotApplicable" }.values.min()
-            let value = own ?? HKCategoryValue.notApplicable.rawValue
-            let metadata: [String: Any] = categoryType.identifier == HKCategoryTypeIdentifier.menstrualFlow.rawValue
-                ? [HKMetadataKeyMenstrualCycleStart: true] : [:]
+        if let categoryType = sampleType as? HKCategoryType {
+            let metadata: [String: Any] = categoryType == HKCategoryType(.menstrualFlow) ? [HKMetadataKeyMenstrualCycleStart: true] : [:]
             return HKCategorySample(type: categoryType, value: value, start: start, end: end, metadata: metadata)
         }
         return nil
@@ -306,16 +316,22 @@ final class Probe {
     }
 
     private func savePrescription() async throws -> String {
+        var prescription: HKGlassesPrescription?
         try await save {
             let lens = HKGlassesLensSpecification(
                 sphere: HKQuantity(unit: .diopter(), doubleValue: -0.75), cylinder: nil, axis: nil, addPower: nil,
                 vertexDistance: nil, prism: nil, farPupillaryDistance: nil, nearPupillaryDistance: nil
             )
-            return HKGlassesPrescription(
+            prescription = HKGlassesPrescription(
                 rightEyeSpecification: lens, leftEyeSpecification: lens, dateIssued: self.start, expirationDate: nil, device: nil, metadata: nil
             )
+            return prescription
         }
-        return "saved"
+        // HealthKit can't delete these by type, as it can the others.
+        if let prescription {
+            try await store.delete(prescription)
+        }
+        return "saved, and removed by itself"
     }
 
     /// An export has an average next to the maximum that Apple documents.
@@ -336,7 +352,7 @@ final class Probe {
         // Groups and workouts first: they hold records of the other types.
         var types: [HKObjectType] = [
             HKCorrelationType(.bloodPressure), HKCorrelationType(.food), HKSeriesType.workoutRoute(), HKObjectType.workoutType(),
-            HKObjectType.audiogramSampleType(), HKObjectType.visionPrescriptionType(),
+            HKObjectType.audiogramSampleType(),
         ]
         types += granted.values.filter { store.authorizationStatus(for: $0) == .sharingAuthorized }
         var removed = 0, problems: [String] = []
