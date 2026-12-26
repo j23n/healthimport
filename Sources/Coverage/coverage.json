@@ -1,0 +1,2405 @@
+{
+ "about": "What the Apple Health importer handles. The checker and the importer read this same table. write: yes = the importer restores it, no = HealthKit does not let apps save it, test = not documented either way, so the importer has to try it on an iPhone first. sensitive = the checker never names it in the shareable report.",
+ "sources": [
+  "Apple HealthKit documentation (read-only notes per type)",
+  "HealthKit Export Version 14 DTD",
+  "Identifier, unit and value lists derived from @kingstinct/react-native-healthkit (MIT)"
+ ],
+ "exportVersions": [
+  11,
+  12,
+  13,
+  14
+ ],
+ "types": {
+  "HKCategoryTypeIdentifierAbdominalCramps": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierAcne": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierAppetiteChanges": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueAppetiteChangesDecreased": 2,
+    "HKCategoryValueAppetiteChangesIncreased": 3,
+    "HKCategoryValueAppetiteChangesNoChange": 1,
+    "HKCategoryValueAppetiteChangesUnspecified": 0,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierAppleStandHour": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueAppleStandHourIdle": 1,
+    "HKCategoryValueAppleStandHourStood": 0,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no"
+  },
+  "HKCategoryTypeIdentifierAppleWalkingSteadinessEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueAppleWalkingSteadinessEventInitialLow": 1,
+    "HKCategoryValueAppleWalkingSteadinessEventInitialVeryLow": 2,
+    "HKCategoryValueAppleWalkingSteadinessEventRepeatLow": 3,
+    "HKCategoryValueAppleWalkingSteadinessEventRepeatVeryLow": 4,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no"
+  },
+  "HKCategoryTypeIdentifierAudioExposureEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueAudioExposureEventLoudEnvironment": 1,
+    "HKCategoryValueEnvironmentalAudioExposureEventMomentaryLimit": 1,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no"
+  },
+  "HKCategoryTypeIdentifierBladderIncontinence": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierBleedingAfterMenopause": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueVaginalBleedingHeavy": 4,
+    "HKCategoryValueVaginalBleedingLight": 2,
+    "HKCategoryValueVaginalBleedingMedium": 3,
+    "HKCategoryValueVaginalBleedingNone": 5,
+    "HKCategoryValueVaginalBleedingUnspecified": 1
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierBleedingAfterPregnancy": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueVaginalBleedingHeavy": 4,
+    "HKCategoryValueVaginalBleedingLight": 2,
+    "HKCategoryValueVaginalBleedingMedium": 3,
+    "HKCategoryValueVaginalBleedingNone": 5,
+    "HKCategoryValueVaginalBleedingUnspecified": 1
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierBleedingDuringPregnancy": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueVaginalBleedingHeavy": 4,
+    "HKCategoryValueVaginalBleedingLight": 2,
+    "HKCategoryValueVaginalBleedingMedium": 3,
+    "HKCategoryValueVaginalBleedingNone": 5,
+    "HKCategoryValueVaginalBleedingUnspecified": 1
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierBloating": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierBreastPain": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierCervicalMucusQuality": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueCervicalMucusQualityCreamy": 3,
+    "HKCategoryValueCervicalMucusQualityDry": 1,
+    "HKCategoryValueCervicalMucusQualityEggWhite": 5,
+    "HKCategoryValueCervicalMucusQualitySticky": 2,
+    "HKCategoryValueCervicalMucusQualityWatery": 4,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierChestTightnessOrPain": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierChills": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierConstipation": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierContraceptive": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueContraceptiveImplant": 2,
+    "HKCategoryValueContraceptiveInjection": 3,
+    "HKCategoryValueContraceptiveIntrauterineDevice": 4,
+    "HKCategoryValueContraceptiveIntravaginalRing": 5,
+    "HKCategoryValueContraceptiveOral": 6,
+    "HKCategoryValueContraceptivePatch": 7,
+    "HKCategoryValueContraceptiveUnspecified": 1,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierCoughing": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierDiarrhea": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierDizziness": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierDrySkin": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierEnvironmentalAudioExposureEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueEnvironmentalAudioExposureEventMomentaryLimit": 1,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no"
+  },
+  "HKCategoryTypeIdentifierFainting": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierFatigue": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierFever": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierGeneralizedBodyAche": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierHairLoss": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierHandwashingEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes"
+  },
+  "HKCategoryTypeIdentifierHeadache": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierHeadphoneAudioExposureEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueHeadphoneAudioExposureEventSevenDayLimit": 1,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no"
+  },
+  "HKCategoryTypeIdentifierHeartburn": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierHighHeartRateEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierHotFlashes": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierHypertensionEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierInfrequentMenstrualCycles": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "test",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierIntermenstrualBleeding": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueVaginalBleedingHeavy": 4,
+    "HKCategoryValueVaginalBleedingLight": 2,
+    "HKCategoryValueVaginalBleedingMedium": 3,
+    "HKCategoryValueVaginalBleedingNone": 5,
+    "HKCategoryValueVaginalBleedingUnspecified": 1
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierIrregularHeartRhythmEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierIrregularMenstrualCycles": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "test",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierLactation": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierLossOfSmell": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierLossOfTaste": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierLowCardioFitnessEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueLowCardioFitnessEventLowFitness": 1,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no"
+  },
+  "HKCategoryTypeIdentifierLowHeartRateEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "no",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierLowerBackPain": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierMemoryLapse": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierMenopausalState": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueMenopausalStateMenopause": 1,
+    "HKCategoryValueMenopausalStateNone": 3,
+    "HKCategoryValueMenopausalStatePerimenopause": 2,
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierMenstrualFlow": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueMenstrualFlowHeavy": 4,
+    "HKCategoryValueMenstrualFlowLight": 2,
+    "HKCategoryValueMenstrualFlowMedium": 3,
+    "HKCategoryValueMenstrualFlowNone": 5,
+    "HKCategoryValueMenstrualFlowUnspecified": 1,
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueVaginalBleedingHeavy": 4,
+    "HKCategoryValueVaginalBleedingLight": 2,
+    "HKCategoryValueVaginalBleedingMedium": 3,
+    "HKCategoryValueVaginalBleedingNone": 5,
+    "HKCategoryValueVaginalBleedingUnspecified": 1
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierMindfulSession": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes"
+  },
+  "HKCategoryTypeIdentifierMoodChanges": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValuePresenceNotPresent": 1,
+    "HKCategoryValuePresencePresent": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierNausea": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierNightSweats": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierOvulationTestResult": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueOvulationTestResultEstrogenSurge": 4,
+    "HKCategoryValueOvulationTestResultIndeterminate": 3,
+    "HKCategoryValueOvulationTestResultLuteinizingHormoneSurge": 2,
+    "HKCategoryValueOvulationTestResultNegative": 1,
+    "HKCategoryValueOvulationTestResultPositive": 2
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierPelvicPain": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierPersistentIntermenstrualBleeding": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueVaginalBleedingHeavy": 4,
+    "HKCategoryValueVaginalBleedingLight": 2,
+    "HKCategoryValueVaginalBleedingMedium": 3,
+    "HKCategoryValueVaginalBleedingNone": 5,
+    "HKCategoryValueVaginalBleedingUnspecified": 1
+   },
+   "write": "test",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierPregnancy": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierPregnancyTestResult": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValuePregnancyTestResultIndeterminate": 3,
+    "HKCategoryValuePregnancyTestResultNegative": 1,
+    "HKCategoryValuePregnancyTestResultPositive": 2
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierProgesteroneTestResult": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueProgesteroneTestResultIndeterminate": 3,
+    "HKCategoryValueProgesteroneTestResultNegative": 1,
+    "HKCategoryValueProgesteroneTestResultPositive": 2
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierProlongedMenstrualPeriods": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "test",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierRapidPoundingOrFlutteringHeartbeat": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierRunnyNose": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierSexualActivity": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierShortnessOfBreath": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierSinusCongestion": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierSkippedHeartbeat": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierSleepAnalysis": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSleepAnalysisAsleep": 1,
+    "HKCategoryValueSleepAnalysisAsleepCore": 3,
+    "HKCategoryValueSleepAnalysisAsleepDeep": 4,
+    "HKCategoryValueSleepAnalysisAsleepREM": 5,
+    "HKCategoryValueSleepAnalysisAsleepUnspecified": 1,
+    "HKCategoryValueSleepAnalysisAwake": 2,
+    "HKCategoryValueSleepAnalysisInBed": 0
+   },
+   "write": "yes"
+  },
+  "HKCategoryTypeIdentifierSleepApneaEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "test",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierSleepChanges": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValuePresenceNotPresent": 1,
+    "HKCategoryValuePresencePresent": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierSoreThroat": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierToothbrushingEvent": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0
+   },
+   "write": "yes"
+  },
+  "HKCategoryTypeIdentifierVaginalDryness": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierVomiting": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCategoryTypeIdentifierWheezing": {
+   "kind": "category",
+   "values": {
+    "HKCategoryValueNotApplicable": 0,
+    "HKCategoryValueSeverityMild": 2,
+    "HKCategoryValueSeverityModerate": 3,
+    "HKCategoryValueSeverityNotPresent": 1,
+    "HKCategoryValueSeveritySevere": 4,
+    "HKCategoryValueSeverityUnspecified": 0
+   },
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCorrelationTypeIdentifierBloodPressure": {
+   "kind": "correlation",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKCorrelationTypeIdentifierFood": {
+   "kind": "correlation",
+   "write": "yes"
+  },
+  "HKDataTypeSleepDurationGoal": {
+   "kind": "quantity",
+   "unit": "hr",
+   "write": "no"
+  },
+  "HKQuantityTypeIdentifierActiveEnergyBurned": {
+   "kind": "quantity",
+   "unit": "kcal",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierAppleExerciseTime": {
+   "kind": "quantity",
+   "unit": "min",
+   "write": "no"
+  },
+  "HKQuantityTypeIdentifierAppleMoveTime": {
+   "kind": "quantity",
+   "unit": "min",
+   "write": "test"
+  },
+  "HKQuantityTypeIdentifierAppleSleepingBreathingDisturbances": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "test",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierAppleSleepingWristTemperature": {
+   "kind": "quantity",
+   "unit": "degC",
+   "write": "no"
+  },
+  "HKQuantityTypeIdentifierAppleStandTime": {
+   "kind": "quantity",
+   "unit": "min",
+   "write": "no"
+  },
+  "HKQuantityTypeIdentifierAppleWalkingSteadiness": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "no"
+  },
+  "HKQuantityTypeIdentifierAtrialFibrillationBurden": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "no",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierBasalBodyTemperature": {
+   "kind": "quantity",
+   "unit": "degC",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierBasalEnergyBurned": {
+   "kind": "quantity",
+   "unit": "kcal",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierBloodAlcoholContent": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierBloodGlucose": {
+   "kind": "quantity",
+   "unit": "mg/dL",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierBloodPressureDiastolic": {
+   "kind": "quantity",
+   "unit": "mmHg",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierBloodPressureSystolic": {
+   "kind": "quantity",
+   "unit": "mmHg",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierBodyFatPercentage": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierBodyMass": {
+   "kind": "quantity",
+   "unit": "kg",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierBodyMassIndex": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierBodyTemperature": {
+   "kind": "quantity",
+   "unit": "degC",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierCrossCountrySkiingSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierCyclingCadence": {
+   "kind": "quantity",
+   "unit": "count/min",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierCyclingFunctionalThresholdPower": {
+   "kind": "quantity",
+   "unit": "W",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierCyclingPower": {
+   "kind": "quantity",
+   "unit": "W",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierCyclingSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryBiotin": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryCaffeine": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryCalcium": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryCarbohydrates": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryChloride": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryCholesterol": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryChromium": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryCopper": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryEnergyConsumed": {
+   "kind": "quantity",
+   "unit": "kcal",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryFatMonounsaturated": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryFatPolyunsaturated": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryFatSaturated": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryFatTotal": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryFiber": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryFolate": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryIodine": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryIron": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryMagnesium": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryManganese": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryMolybdenum": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryNiacin": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryPantothenicAcid": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryPhosphorus": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryPotassium": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryProtein": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryRiboflavin": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietarySelenium": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietarySodium": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietarySugar": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryThiamin": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminA": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminB12": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminB6": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminC": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminD": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminE": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryVitaminK": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryWater": {
+   "kind": "quantity",
+   "unit": "mL",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDietaryZinc": {
+   "kind": "quantity",
+   "unit": "g",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceCrossCountrySkiing": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceCycling": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceDownhillSnowSports": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistancePaddleSports": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceRowing": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceSkatingSports": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceSwimming": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceWalkingRunning": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierDistanceWheelchair": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierElectrodermalActivity": {
+   "kind": "quantity",
+   "unit": "S",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierEnvironmentalAudioExposure": {
+   "kind": "quantity",
+   "unit": "dBASPL",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierEnvironmentalSoundReduction": {
+   "kind": "quantity",
+   "unit": "dBASPL",
+   "write": "test"
+  },
+  "HKQuantityTypeIdentifierEstimatedWorkoutEffortScore": {
+   "kind": "quantity",
+   "unit": "appleEffortScore",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierFlightsClimbed": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierForcedExpiratoryVolume1": {
+   "kind": "quantity",
+   "unit": "L",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierForcedVitalCapacity": {
+   "kind": "quantity",
+   "unit": "L",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHeadphoneAudioExposure": {
+   "kind": "quantity",
+   "unit": "dBASPL",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHeartRate": {
+   "kind": "quantity",
+   "unit": "count/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHeartRateRecoveryOneMinute": {
+   "kind": "quantity",
+   "unit": "count/min",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD": {
+   "kind": "quantity",
+   "unit": "ms",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHeartRateVariabilitySDNN": {
+   "kind": "quantity",
+   "unit": "ms",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHeight": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierHipCircumference": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierInhalerUsage": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierInsulinDelivery": {
+   "kind": "quantity",
+   "unit": "IU",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierLeanBodyMass": {
+   "kind": "quantity",
+   "unit": "kg",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierNikeFuel": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "test"
+  },
+  "HKQuantityTypeIdentifierNumberOfAlcoholicBeverages": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierNumberOfTimesFallen": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes",
+   "sensitive": true
+  },
+  "HKQuantityTypeIdentifierOxygenSaturation": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierPaddleSportsSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierPeakExpiratoryFlowRate": {
+   "kind": "quantity",
+   "unit": "L/min",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierPeripheralPerfusionIndex": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierPhysicalEffort": {
+   "kind": "quantity",
+   "unit": "kcal/(kg*hr)",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierPushCount": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRespiratoryRate": {
+   "kind": "quantity",
+   "unit": "count/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRestingHeartRate": {
+   "kind": "quantity",
+   "unit": "count/min",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRowingSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRunningGroundContactTime": {
+   "kind": "quantity",
+   "unit": "ms",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRunningPower": {
+   "kind": "quantity",
+   "unit": "W",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRunningSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRunningStrideLength": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierRunningVerticalOscillation": {
+   "kind": "quantity",
+   "unit": "cm",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierSixMinuteWalkTestDistance": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierStairAscentSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierStairDescentSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierStepCount": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierSwimmingStrokeCount": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierTimeInDaylight": {
+   "kind": "quantity",
+   "unit": "min",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierUVExposure": {
+   "kind": "quantity",
+   "unit": "count",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierUnderwaterDepth": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierVO2Max": {
+   "kind": "quantity",
+   "unit": "ml/(kg*min)",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWaistCircumference": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWalkingAsymmetryPercentage": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWalkingDoubleSupportPercentage": {
+   "kind": "quantity",
+   "unit": "%",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWalkingHeartRateAverage": {
+   "kind": "quantity",
+   "unit": "count/min",
+   "write": "no"
+  },
+  "HKQuantityTypeIdentifierWalkingSpeed": {
+   "kind": "quantity",
+   "unit": "m/s",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWalkingStepLength": {
+   "kind": "quantity",
+   "unit": "m",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWaterTemperature": {
+   "kind": "quantity",
+   "unit": "degC",
+   "write": "yes"
+  },
+  "HKQuantityTypeIdentifierWorkoutEffortScore": {
+   "kind": "quantity",
+   "unit": "appleEffortScore",
+   "write": "yes"
+  }
+ },
+ "workoutTypes": {
+  "HKWorkoutActivityTypeAmericanFootball": 1,
+  "HKWorkoutActivityTypeArchery": 2,
+  "HKWorkoutActivityTypeAustralianFootball": 3,
+  "HKWorkoutActivityTypeBadminton": 4,
+  "HKWorkoutActivityTypeBarre": 58,
+  "HKWorkoutActivityTypeBaseball": 5,
+  "HKWorkoutActivityTypeBasketball": 6,
+  "HKWorkoutActivityTypeBowling": 7,
+  "HKWorkoutActivityTypeBoxing": 8,
+  "HKWorkoutActivityTypeCardioDance": 77,
+  "HKWorkoutActivityTypeClimbing": 9,
+  "HKWorkoutActivityTypeCooldown": 80,
+  "HKWorkoutActivityTypeCoreTraining": 59,
+  "HKWorkoutActivityTypeCricket": 10,
+  "HKWorkoutActivityTypeCrossCountrySkiing": 60,
+  "HKWorkoutActivityTypeCrossTraining": 11,
+  "HKWorkoutActivityTypeCurling": 12,
+  "HKWorkoutActivityTypeCycling": 13,
+  "HKWorkoutActivityTypeDance": 14,
+  "HKWorkoutActivityTypeDanceInspiredTraining": 15,
+  "HKWorkoutActivityTypeDiscSports": 75,
+  "HKWorkoutActivityTypeDownhillSkiing": 61,
+  "HKWorkoutActivityTypeElliptical": 16,
+  "HKWorkoutActivityTypeEquestrianSports": 17,
+  "HKWorkoutActivityTypeFencing": 18,
+  "HKWorkoutActivityTypeFishing": 19,
+  "HKWorkoutActivityTypeFitnessGaming": 76,
+  "HKWorkoutActivityTypeFlexibility": 62,
+  "HKWorkoutActivityTypeFunctionalStrengthTraining": 20,
+  "HKWorkoutActivityTypeGolf": 21,
+  "HKWorkoutActivityTypeGroup": 2999,
+  "HKWorkoutActivityTypeGymnastics": 22,
+  "HKWorkoutActivityTypeHandCycling": 74,
+  "HKWorkoutActivityTypeHandball": 23,
+  "HKWorkoutActivityTypeHighIntensityIntervalTraining": 63,
+  "HKWorkoutActivityTypeHiking": 24,
+  "HKWorkoutActivityTypeHockey": 25,
+  "HKWorkoutActivityTypeHunting": 26,
+  "HKWorkoutActivityTypeJumpRope": 64,
+  "HKWorkoutActivityTypeKickboxing": 65,
+  "HKWorkoutActivityTypeLacrosse": 27,
+  "HKWorkoutActivityTypeMartialArts": 28,
+  "HKWorkoutActivityTypeMindAndBody": 29,
+  "HKWorkoutActivityTypeMixedCardio": 73,
+  "HKWorkoutActivityTypeMixedMetabolicCardioTraining": 30,
+  "HKWorkoutActivityTypeOther": 3000,
+  "HKWorkoutActivityTypePaddleSports": 31,
+  "HKWorkoutActivityTypePickleball": 79,
+  "HKWorkoutActivityTypePilates": 66,
+  "HKWorkoutActivityTypePlay": 32,
+  "HKWorkoutActivityTypePreparationAndRecovery": 33,
+  "HKWorkoutActivityTypeRacquetball": 34,
+  "HKWorkoutActivityTypeRest": 2998,
+  "HKWorkoutActivityTypeRowing": 35,
+  "HKWorkoutActivityTypeRugby": 36,
+  "HKWorkoutActivityTypeRunning": 37,
+  "HKWorkoutActivityTypeSailing": 38,
+  "HKWorkoutActivityTypeSkatingSports": 39,
+  "HKWorkoutActivityTypeSnowSports": 40,
+  "HKWorkoutActivityTypeSnowboarding": 67,
+  "HKWorkoutActivityTypeSoccer": 41,
+  "HKWorkoutActivityTypeSocialDance": 78,
+  "HKWorkoutActivityTypeSoftball": 42,
+  "HKWorkoutActivityTypeSquash": 43,
+  "HKWorkoutActivityTypeStairClimbing": 44,
+  "HKWorkoutActivityTypeStairs": 68,
+  "HKWorkoutActivityTypeStepTraining": 69,
+  "HKWorkoutActivityTypeSurfingSports": 45,
+  "HKWorkoutActivityTypeSwimBikeRun": 82,
+  "HKWorkoutActivityTypeSwimming": 46,
+  "HKWorkoutActivityTypeTableTennis": 47,
+  "HKWorkoutActivityTypeTaiChi": 72,
+  "HKWorkoutActivityTypeTennis": 48,
+  "HKWorkoutActivityTypeTrackAndField": 49,
+  "HKWorkoutActivityTypeTraditionalStrengthTraining": 50,
+  "HKWorkoutActivityTypeTransition": 83,
+  "HKWorkoutActivityTypeUnderwaterDiving": 84,
+  "HKWorkoutActivityTypeVolleyball": 51,
+  "HKWorkoutActivityTypeWalking": 52,
+  "HKWorkoutActivityTypeWaterFitness": 53,
+  "HKWorkoutActivityTypeWaterPolo": 54,
+  "HKWorkoutActivityTypeWaterSports": 55,
+  "HKWorkoutActivityTypeWheelchairRunPace": 71,
+  "HKWorkoutActivityTypeWheelchairWalkPace": 70,
+  "HKWorkoutActivityTypeWrestling": 56,
+  "HKWorkoutActivityTypeYoga": 57
+ },
+ "workoutEvents": {
+  "HKWorkoutEventTypeLap": 3,
+  "HKWorkoutEventTypeMarker": 4,
+  "HKWorkoutEventTypeMotionPaused": 5,
+  "HKWorkoutEventTypeMotionResumed": 6,
+  "HKWorkoutEventTypePause": 1,
+  "HKWorkoutEventTypePauseOrResumeRequest": 8,
+  "HKWorkoutEventTypeResume": 2,
+  "HKWorkoutEventTypeSegment": 7
+ },
+ "metadata": {
+  "HKActivityType": {
+   "kind": "enum",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    82,
+    83,
+    84,
+    2998,
+    2999,
+    3000
+   ]
+  },
+  "HKAlgorithmVersion": {
+   "kind": "number"
+  },
+  "HKAlpineSlopeGrade": {
+   "kind": "quantity"
+  },
+  "HKAppleDeviceCalibrated": {
+   "kind": "boolean"
+  },
+  "HKAppleECGAlgorithmVersion": {
+   "kind": "enum",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "HKAppleFitnessPlusCatalogIdentifier": {
+   "kind": "string"
+  },
+  "HKAppleFitnessPlusSession": {
+   "kind": "boolean"
+  },
+  "HKAudioExposureDuration": {
+   "kind": "quantity"
+  },
+  "HKAudioExposureLevel": {
+   "kind": "quantity"
+  },
+  "HKAverageLightIntensity": {
+   "kind": "quantity"
+  },
+  "HKAverageMETs": {
+   "kind": "quantity"
+  },
+  "HKAverageSpeed": {
+   "kind": "quantity"
+  },
+  "HKBarometricPressure": {
+   "kind": "quantity"
+  },
+  "HKBloodGlucoseMealTime": {
+   "kind": "enum",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "HKBodyTemperatureSensorLocation": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  "HKCoachedWorkout": {
+   "kind": "boolean"
+  },
+  "HKCrossTrainerDistance": {
+   "kind": "quantity"
+  },
+  "HKCyclingFunctionalThresholdPowerTestType": {
+   "kind": "enum",
+   "values": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "HKDateOfEarliestDataUsedForEstimate": {
+   "kind": "date"
+  },
+  "HKDeviceManufacturerName": {
+   "kind": "string"
+  },
+  "HKDeviceName": {
+   "kind": "string"
+  },
+  "HKDevicePlacementSide": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "HKDeviceSerialNumber": {
+   "kind": "string"
+  },
+  "HKDigitalSignature": {
+   "kind": "string"
+  },
+  "HKElevationAscended": {
+   "kind": "quantity"
+  },
+  "HKElevationDescended": {
+   "kind": "quantity"
+  },
+  "HKExternalUUID": {
+   "kind": "string"
+  },
+  "HKFitnessMachineDuration": {
+   "kind": "quantity"
+  },
+  "HKFoodType": {
+   "kind": "string"
+  },
+  "HKGlassesPrescriptionDescription": {
+   "kind": "string"
+  },
+  "HKGroupFitness": {
+   "kind": "boolean"
+  },
+  "HKHeadphoneGain": {
+   "kind": "quantity"
+  },
+  "HKHeartRateEventThreshold": {
+   "kind": "quantity"
+  },
+  "HKHeartRateMotionContext": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2
+   ]
+  },
+  "HKHeartRateRecoveryActivityDuration": {
+   "kind": "quantity"
+  },
+  "HKHeartRateRecoveryActivityType": {
+   "kind": "enum",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    82,
+    83,
+    84,
+    2998,
+    2999,
+    3000
+   ]
+  },
+  "HKHeartRateRecoveryMaxObservedRecoveryHeartRate": {
+   "kind": "quantity"
+  },
+  "HKHeartRateRecoveryTestType": {
+   "kind": "enum",
+   "values": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "HKHeartRateSensorLocation": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "HKIndoorBikeDistance": {
+   "kind": "quantity"
+  },
+  "HKIndoorWorkout": {
+   "kind": "boolean"
+  },
+  "HKInsulinDeliveryReason": {
+   "kind": "enum",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "HKLapLength": {
+   "kind": "quantity"
+  },
+  "HKLowCardioFitnessEventThreshold": {
+   "kind": "quantity"
+  },
+  "HKMaximumLightIntensity": {
+   "kind": "quantity"
+  },
+  "HKMaximumSpeed": {
+   "kind": "quantity"
+  },
+  "HKMenstrualCycleStart": {
+   "kind": "boolean"
+  },
+  "HKPhysicalEffortEstimationType": {
+   "kind": "enum",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "HKQuantityClampedToLowerBound": {
+   "kind": "boolean"
+  },
+  "HKQuantityClampedToUpperBound": {
+   "kind": "boolean"
+  },
+  "HKReferenceRangeLowerLimit": {
+   "kind": "number"
+  },
+  "HKReferenceRangeUpperLimit": {
+   "kind": "number"
+  },
+  "HKSWOLFScore": {
+   "kind": "number"
+  },
+  "HKSessionEstimate": {
+   "kind": "quantity"
+  },
+  "HKSexualActivityProtectionUsed": {
+   "kind": "boolean"
+  },
+  "HKSwimmingLocationType": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2
+   ]
+  },
+  "HKSwimmingStrokeStyle": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "HKSyncIdentifier": {
+   "kind": "string"
+  },
+  "HKSyncVersion": {
+   "kind": "number"
+  },
+  "HKTimeZone": {
+   "kind": "string"
+  },
+  "HKUDIDeviceIdentifier": {
+   "kind": "string"
+  },
+  "HKUDIProductionIdentifier": {
+   "kind": "string"
+  },
+  "HKUserMotionContext": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2
+   ]
+  },
+  "HKVO2MaxTestType": {
+   "kind": "enum",
+   "values": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "HKVO2MaxValue": {
+   "kind": "quantity"
+  },
+  "HKWasTakenInLab": {
+   "kind": "boolean"
+  },
+  "HKWasUserEntered": {
+   "kind": "boolean"
+  },
+  "HKWaterSalinity": {
+   "kind": "enum",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "HKWeatherCondition": {
+   "kind": "enum",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ]
+  },
+  "HKWeatherHumidity": {
+   "kind": "quantity"
+  },
+  "HKWeatherTemperature": {
+   "kind": "quantity"
+  },
+  "HKWorkoutBrandName": {
+   "kind": "string"
+  }
+ },
+ "structure": {
+  "HealthData": {
+   "attributes": [
+    "locale"
+   ],
+   "children": [
+    "ExportDate",
+    "Me",
+    "Record",
+    "Correlation",
+    "Workout",
+    "ActivitySummary",
+    "ClinicalRecord",
+    "Audiogram",
+    "VisionPrescription"
+   ]
+  },
+  "ExportDate": {
+   "attributes": [
+    "value"
+   ],
+   "children": []
+  },
+  "Me": {
+   "attributes": [
+    "HKCharacteristicTypeIdentifierDateOfBirth",
+    "HKCharacteristicTypeIdentifierBiologicalSex",
+    "HKCharacteristicTypeIdentifierBloodType",
+    "HKCharacteristicTypeIdentifierFitzpatrickSkinType",
+    "HKCharacteristicTypeIdentifierCardioFitnessMedicationsUse",
+    "HKCharacteristicTypeIdentifierWheelchairUse",
+    "HKCharacteristicTypeIdentifierActivityMoveMode"
+   ],
+   "children": []
+  },
+  "Record": {
+   "attributes": [
+    "type",
+    "sourceName",
+    "sourceVersion",
+    "device",
+    "creationDate",
+    "startDate",
+    "endDate",
+    "unit",
+    "value"
+   ],
+   "children": [
+    "MetadataEntry",
+    "HeartRateVariabilityMetadataList"
+   ]
+  },
+  "Correlation": {
+   "attributes": [
+    "type",
+    "sourceName",
+    "sourceVersion",
+    "device",
+    "creationDate",
+    "startDate",
+    "endDate"
+   ],
+   "children": [
+    "MetadataEntry",
+    "Record"
+   ]
+  },
+  "Workout": {
+   "attributes": [
+    "sourceName",
+    "sourceVersion",
+    "device",
+    "creationDate",
+    "startDate",
+    "endDate",
+    "workoutActivityType",
+    "duration",
+    "durationUnit",
+    "totalDistance",
+    "totalDistanceUnit",
+    "totalEnergyBurned",
+    "totalEnergyBurnedUnit",
+    "totalSwimmingStrokeCount",
+    "totalSwimmingStrokeCountUnit",
+    "totalFlightsClimbed",
+    "totalFlightsClimbedUnit"
+   ],
+   "children": [
+    "MetadataEntry",
+    "WorkoutEvent",
+    "WorkoutRoute",
+    "WorkoutStatistics",
+    "WorkoutActivity"
+   ]
+  },
+  "WorkoutActivity": {
+   "attributes": [
+    "uuid",
+    "startDate",
+    "endDate",
+    "duration",
+    "durationUnit",
+    "workoutActivityType"
+   ],
+   "children": [
+    "MetadataEntry",
+    "WorkoutEvent",
+    "WorkoutStatistics"
+   ]
+  },
+  "WorkoutEvent": {
+   "attributes": [
+    "type",
+    "date",
+    "duration",
+    "durationUnit"
+   ],
+   "children": [
+    "MetadataEntry"
+   ]
+  },
+  "WorkoutStatistics": {
+   "attributes": [
+    "type",
+    "startDate",
+    "endDate",
+    "average",
+    "minimum",
+    "maximum",
+    "sum",
+    "unit"
+   ],
+   "children": []
+  },
+  "WorkoutRoute": {
+   "attributes": [
+    "sourceName",
+    "sourceVersion",
+    "device",
+    "creationDate",
+    "startDate",
+    "endDate"
+   ],
+   "children": [
+    "MetadataEntry",
+    "FileReference"
+   ]
+  },
+  "FileReference": {
+   "attributes": [
+    "path"
+   ],
+   "children": []
+  },
+  "ActivitySummary": {
+   "attributes": [
+    "dateComponents",
+    "activeEnergyBurned",
+    "activeEnergyBurnedGoal",
+    "activeEnergyBurnedUnit",
+    "appleMoveTime",
+    "appleMoveTimeGoal",
+    "appleMoveMinutes",
+    "appleMoveMinutesGoal",
+    "appleExerciseTime",
+    "appleExerciseTimeGoal",
+    "appleStandHours",
+    "appleStandHoursGoal"
+   ],
+   "children": []
+  },
+  "MetadataEntry": {
+   "attributes": [
+    "key",
+    "value"
+   ],
+   "children": []
+  },
+  "HeartRateVariabilityMetadataList": {
+   "attributes": [],
+   "children": [
+    "InstantaneousBeatsPerMinute"
+   ]
+  },
+  "InstantaneousBeatsPerMinute": {
+   "attributes": [
+    "bpm",
+    "time"
+   ],
+   "children": []
+  },
+  "ClinicalRecord": {
+   "attributes": [
+    "type",
+    "identifier",
+    "sourceName",
+    "sourceURL",
+    "fhirVersion",
+    "receivedDate",
+    "resourceFilePath"
+   ],
+   "children": []
+  },
+  "Audiogram": {
+   "attributes": [
+    "type",
+    "sourceName",
+    "sourceVersion",
+    "device",
+    "creationDate",
+    "startDate",
+    "endDate"
+   ],
+   "children": [
+    "MetadataEntry",
+    "SensitivityPoint"
+   ]
+  },
+  "SensitivityPoint": {
+   "attributes": [
+    "frequencyValue",
+    "frequencyUnit",
+    "leftEarValue",
+    "leftEarUnit",
+    "leftEarMasked",
+    "leftEarClampingRangeLowerBound",
+    "leftEarClampingRangeUpperBound",
+    "rightEarValue",
+    "rightEarUnit",
+    "rightEarMasked",
+    "rightEarClampingRangeLowerBound",
+    "rightEarClampingRangeUpperBound"
+   ],
+   "children": []
+  },
+  "VisionPrescription": {
+   "attributes": [
+    "type",
+    "dateIssued",
+    "expirationDate",
+    "brand"
+   ],
+   "children": [
+    "RightEye",
+    "LeftEye",
+    "Attachment",
+    "MetadataEntry"
+   ]
+  },
+  "RightEye": {
+   "attributes": [
+    "sphere",
+    "sphereUnit",
+    "cylinder",
+    "cylinderUnit",
+    "axis",
+    "axisUnit",
+    "add",
+    "addUnit",
+    "vertex",
+    "vertexUnit",
+    "prismAmount",
+    "prismAmountUnit",
+    "prismAngle",
+    "prismAngleUnit",
+    "farPD",
+    "farPDUnit",
+    "nearPD",
+    "nearPDUnit",
+    "baseCurve",
+    "baseCurveUnit",
+    "diameter",
+    "diameterUnit"
+   ],
+   "children": []
+  },
+  "LeftEye": {
+   "attributes": [
+    "sphere",
+    "sphereUnit",
+    "cylinder",
+    "cylinderUnit",
+    "axis",
+    "axisUnit",
+    "add",
+    "addUnit",
+    "vertex",
+    "vertexUnit",
+    "prismAmount",
+    "prismAmountUnit",
+    "prismAngle",
+    "prismAngleUnit",
+    "farPD",
+    "farPDUnit",
+    "nearPD",
+    "nearPDUnit",
+    "baseCurve",
+    "baseCurveUnit",
+    "diameter",
+    "diameterUnit"
+   ],
+   "children": []
+  },
+  "Attachment": {
+   "attributes": [
+    "identifier"
+   ],
+   "children": []
+  }
+ }
+}

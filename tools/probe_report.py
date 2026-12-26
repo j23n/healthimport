@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Compares what HealthKit did in the probe with coverage.json.
+
+    python3 tools/probe_report.py .build/probe/report.json
+"""
+import json
+import os
+import sys
+
+COVERAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Sources", "Coverage", "coverage.json")
+
+
+def compare(report, types):
+    """Lines of Markdown: where coverage.json is wrong or open, then the checks."""
+    outcomes = {t["name"]: t for t in report["types"]}
+    answers = {"saved": "yes", "disallowed": "no"}
+    wrong, settled, open_ones = [], [], []
+    for name, known in sorted(types.items()):
+        result = outcomes.get(name)
+        if known["kind"] == "correlation" or result is None:
+            continue
+        outcome = result["outcome"]
+        detail = f" ({result['detail']})" if result.get("detail") else ""
+        answer = answers.get(outcome)
+        if answer is None and not (outcome == "missing" and known["write"] == "no"):
+            open_ones.append(f"- `{name}`: {outcome}{detail}")
+        elif answer and known["write"] == "test":
+            settled.append(f"- `{name}`: {answer}")
+        elif answer and answer != known["write"]:
+            wrong.append(f"- `{name}`: coverage.json says {known['write']}, HealthKit says {answer}")
+    counts = {}
+    for result in report["types"]:
+        counts[result["outcome"]] = counts.get(result["outcome"], 0) + 1
+    lines = [f"# HealthKit probe, {report['system']}", "", ", ".join(f"{n} {o}" for o, n in sorted(counts.items())), ""]
+    for title, rows in (("coverage.json is wrong", wrong), ("Now settled", settled), ("No answer", open_ones)):
+        lines += [f"## {title}", ""] + (rows or ["Nothing."]) + [""]
+    lines += ["## Checks", ""] + [f"- {c['name']}: {c['result']}" for c in report["checks"]] + [""]
+    limited = [t for t in report["types"] if t.get("longestSeconds")]
+    lines += ["## Longest record", ""] + ([f"- `{t['name']}`: {t['longestSeconds'] / 3600:g} hours" for t in limited] or ["No type has a limit."])
+    return lines
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8") as file:
+        report = json.load(file)
+    with open(COVERAGE, encoding="utf-8") as file:
+        print("\n".join(compare(report, json.load(file)["types"])))
