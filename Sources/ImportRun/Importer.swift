@@ -30,10 +30,10 @@ public struct Importer<Store: RecordStore>: Sendable {
         var allowed: [String: Bool] = [:]
         var workouts: [PlannedWorkout] = []
 
-        while let (element, decision) = try decisions.next() {
+        while let (_, decision) = try decisions.next() {
             position += 1
             if position.isMultiple(of: 1000) { try Task.checkCancellation() }
-            guard case .restore(let items) = decision else { continue }
+            let items: [PlannedItem] = if case .restore(let items) = decision { items } else { [] }
             if case .workout(let workout)? = items.first { workouts.append(workout) }
             // The decisions before the place are made again, because later ones can depend on them.
             guard position > progress.position else { continue }
@@ -51,11 +51,12 @@ public struct Importer<Store: RecordStore>: Sendable {
                     progress.notAllowed += max(1, item.partsAsRecords.count) - parts.count
                 }
             }
-            if batch.count >= batchSize {
+            // Its place moves on even while there's nothing to write, such as before the month the person chose.
+            if batch.count >= batchSize || position - progress.position >= batchSize * 40 {
+                progress.type = batch.last?.name ?? progress.type
                 try await write(batch, &progress)
                 batch = []
                 progress.position = position
-                progress.type = element.name == "Record" || element.name == "Correlation" ? element["type"] : element.name
                 try await didSave(progress)
             }
         }

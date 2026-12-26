@@ -213,6 +213,26 @@ private actor Journal {
         #expect(end.saved == 10, "Half a blood pressure doesn't count as one")
     }
 
+    @Test func aMonthAndThenEverything() async throws {
+        func rate(_ day: Int) -> String {
+            let time = "2026-\(day < 100 ? "01" : "02")-01 12:\(10 + day / 60):\(10 + day % 50) +0000"
+            return "<Record type=\"HKQuantityTypeIdentifierHeartRate\" unit=\"count/min\" startDate=\"\(time)\" endDate=\"\(time)\" value=\"\(day)\"/>"
+        }
+        let file = try TestExport((0..<103).map(rate).joined())
+        var plan = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())
+        plan.choices.month = Month(year: 2026, month: 2)
+        let start = ImportProgress(export: plan.export.fingerprint), importer = Importer(store: store, batchSize: 2)
+        let month = try await importer.run(plan, from: start) { await journal.add($0) }
+        #expect(month.saved == 3)
+        #expect(await store.batches == [2, 1])
+        #expect(await journal.entries.map(\.position) == [80, 102, 103], "Its place moves on where nothing is chosen")
+        #expect(await journal.entries.first?.type == nil)
+
+        plan.choices.month = nil
+        #expect(try await importer.run(plan, from: start) { _ in }.saved == 103)
+        #expect(await store.saved.count == 103)
+    }
+
     @Test func aSessionSurvivesTheAppBeingStopped() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
