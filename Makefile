@@ -4,21 +4,22 @@
 SHELL := /bin/bash
 
 PROJECT_SPEC := project.yml
-PROJECT_INPUTS := Probe/Config/Project.xcconfig $(shell find Probe -type d)
+PROJECT_INPUTS := Config/Project.xcconfig $(shell find App Probe -type d)
 XCODEPROJ := HealthImport.xcodeproj
-SCHEME := HealthProbe
+SCHEME := HealthImport
 PLATFORMS := ios
 SWIFT_PACKAGES := .
 PROBE_REPORT ?= $(CURDIR)/.build/probe/report.json
 
 include .apple-ci/apple.mk
 
-.PHONY: help bootstrap test test-tools probe ci-linux ci-macos clean
+.PHONY: help bootstrap test test-tools probe screens ci-linux ci-macos clean
 
 help:
 	@echo "make bootstrap   XcodeGen and the Xcode project"
 	@echo "make test        the package's and the tools' tests (macOS and Linux)"
-	@echo "make build       the probe for the iOS Simulator, unsigned"
+	@echo "make build       the app for the iOS Simulator, unsigned"
+	@echo "make screens     imports a made-up export with the app in the iOS Simulator, with a picture of each screen"
 	@echo "make probe       runs the probe in the iOS Simulator and compares HealthKit with coverage.json"
 	@echo "make ci-linux | ci-macos   what CI runs"
 
@@ -36,12 +37,18 @@ test-tools:
 # is signed to run locally, without a team.
 probe: project
 	@mkdir -p '$(dir $(PROBE_REPORT))' && rm -f '$(PROBE_REPORT)'
-	TEST_RUNNER_PROBE_REPORT='$(PROBE_REPORT)' $(MAKE) --no-print-directory test-app UNSIGNED="$(SIGNED_LOCALLY)"
+	TEST_RUNNER_PROBE_REPORT='$(PROBE_REPORT)' $(MAKE) --no-print-directory test-app SCHEME=HealthProbe UNSIGNED="$(SIGNED_LOCALLY)"
 	@set -o pipefail; python3 tools/probe_report.py '$(PROBE_REPORT)' | tee '$(dir $(PROBE_REPORT))report.md'
+
+# The pictures end up in .build/probe, next to the probe's report, which CI keeps.
+screens: project
+	$(MAKE) --no-print-directory test-app UNSIGNED="$(SIGNED_LOCALLY)"
+	@rm -rf .build/probe/screens && mkdir -p .build/probe
+	xcrun xcresulttool export attachments --path '$(TEST_RESULTS)/ios.xcresult' --output-path .build/probe/screens
 
 ci-linux: test
 
-ci-macos: test probe
+ci-macos: test probe screens
 
 clean:
 	rm -rf $(XCODEPROJ) .build

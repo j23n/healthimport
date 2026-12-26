@@ -41,7 +41,7 @@ private actor TestStore: RecordStore {
             case .group(let group):
                 if refusesGroups { throw .refused(reason: "no groups") }
                 new[group.identifier] = item
-            case .workout, .other: throw .refused(reason: "unexpected")
+            case .workout: throw .refused(reason: "unexpected")
             }
         }
         savesLeft -= 1
@@ -116,7 +116,7 @@ private actor Journal {
         #expect(await journal.entries.map(\.position) == [4, 8, 14, 14])
         #expect(await journal.entries.last == end)
         #expect(end.saved == 12)
-        #expect(end.notWritten == 0)
+        #expect(end.type == "HKQuantityTypeIdentifierHeartRate", "The last full batch ends with one")
         #expect(end.setAside.isEmpty)
     }
 
@@ -211,5 +211,28 @@ private actor Journal {
         let end = try await run()
         #expect(end.alreadyThere == 2)
         #expect(end.saved == 10, "Half a blood pressure doesn't count as one")
+    }
+
+    @Test func aSessionSurvivesTheAppBeingStopped() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = SessionFile(folder: folder)
+        #expect(file.load() == nil)
+
+        var session = ImportSession(fileName: "export.zip", summary: try Summary(plan), choices: plan.choices, progress: start)
+        #expect(session.fraction == 0)
+        await store.set(savesLeft: 2)
+        _ = try? await run()
+        session.progress = try #require(await journal.entries.last)
+        #expect(abs(session.fraction - 0.9 * 8 / 14) < 0.0001)
+        try file.save(session)
+        #expect(file.load() == session)
+
+        await store.set()
+        session.progress = try await run(from: session.progress)
+        #expect(session.fraction == 1)
+        try file.remove()
+        #expect(file.load() == nil)
     }
 }

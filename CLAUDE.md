@@ -3,7 +3,7 @@
 
 # Health importer
 
-An iPhone app, planned, that reads an Apple Health export and writes it back into Health. README.md says what exists so far.
+An iPhone app that reads an Apple Health export and writes it back into Health. README.md says what exists so far.
 
 ## Layout
 
@@ -16,6 +16,7 @@ An iPhone app, planned, that reads an Apple Health export and writes it back int
 | `Sources/HealthWriter/` | Health as a `RecordStore`. The only module of the importer that uses HealthKit | No |
 | `Sources/ObjCExceptions/` | Turns Objective-C exceptions into text | No |
 | `Sources/import-plan/` | The command that shows a plan | Yes |
+| `App/` | The app: its model, its screens and a UI test that goes the whole way | No |
 | `Probe/` | A test app that finds out what HealthKit lets an app save | No |
 | `tools/export-check/` | The check a person runs on their own export (its README) | Yes |
 | `tools/test_agreement.py` | Holds the plan to the export check's counts | Yes |
@@ -31,4 +32,6 @@ An iPhone app, planned, that reads an Apple Health export and writes it back int
 - **A record's identifier is a contract.** Changing `Fingerprint` makes every earlier import count as new. The `OriginKey` names are in people's Health data, so they stay too.
 - **A made-up export goes through Health on every Mac run.** `make probe` imports it twice, compares the steps with the plan and undoes it, and fails when any of that is wrong.
 - **An export never fits in memory.** Read it with `items()`, and keep only what a decision needs.
+- **The person sees the plan before anything is written,** and everything written can be removed again.
+- **`-demo` imports a made-up export** into the Simulator's Health, in Debug builds only. `make screens` goes the whole way with it and keeps a picture of each screen in `.build/probe/screens`. Look at them after changing a view.
 - **Workouts are written last,** because they take records that are already in Health.

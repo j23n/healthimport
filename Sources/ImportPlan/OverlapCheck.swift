@@ -51,7 +51,7 @@ public struct OverlapCheck: Sendable, Equatable {
     private static let smallestMonth = 14
 
     /// Reads the export once more, and calls `progress` as `ImportPlan` does.
-    public init(_ plan: ImportPlan, progress: (Double) -> Void = { _ in }) throws {
+    public init(_ plan: ImportPlan, progress: (Double) throws -> Void = { _ in }) throws {
         // Days are counted from 1970, in the time zone of the export.
         var apple: [Int: Double] = [:], months: [Int: Substring] = [:]
         var everything = HalfHours(), restored = HalfHours()
@@ -59,7 +59,7 @@ public struct OverlapCheck: Sendable, Equatable {
         var decisions = try plan.decisions()
         var steps = PercentSteps()
         while let (entry, decision) = try decisions.next() {
-            if let fraction = steps.next(decisions.fraction) { progress(fraction) }
+            if let fraction = steps.next(decisions.fraction) { try progress(fraction) }
             if entry.name == "ActivitySummary" {
                 if let text = entry["dateComponents"], let day = Timestamp.record("\(text) 00:00:00 +0000"),
                    let total = Self.kilocalories(entry["activeEnergyBurned"], entry["activeEnergyBurnedUnit"]) {

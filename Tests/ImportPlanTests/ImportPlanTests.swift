@@ -289,4 +289,45 @@ import Testing
             #expect(summary.types["Workout"]?.withoutRecords == expected)
         }
     }
+
+    // MARK: Choices
+
+    @Test func thePersonCanLeaveOutAKindOrKeepEveryDevice() throws {
+        let steps = entry(source: "Watch", 0, 10, "100") + entry(source: "iPhone", 0, 10, "90")
+        let file = try TestExport(steps + entry(type: "HKQuantityTypeIdentifierHeartRate", 0, 0, "60", unit: "count/min") + workout("") + "<Audiogram/>")
+        var plan = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())
+        let summary = try Summary(plan)
+        #expect(summary.entries == 5)
+        #expect(summary.years == 2026...2026)
+        #expect(summary.groups(plan.choices).map(\.category) == [.activity, .heart, .workouts])
+        #expect(summary.restored(plan.choices) == 3)
+        #expect(summary.leftOut(for: .notYet).map(\.type) == ["Audiogram"])
+
+        plan.choices.keepsEveryDevice = true
+        plan.choices.leftOut = [.heart]
+        #expect(summary.restored(plan.choices) == 3)
+        #expect(summary.restoredTypes(plan.choices) == ["HKQuantityTypeIdentifierStepCount", "Workout"])
+        var decisions = try plan.decisions(), left: [ImportPlan.Decision] = [], restored = 0
+        while let (_, decision) = try decisions.next() {
+            if case .restore(let items) = decision {
+                restored += 1
+                if case .workout(let workout)? = items.first { #expect(!workout.measurements.contains { $0.isSettled }) }
+            } else {
+                left.append(decision)
+            }
+        }
+        #expect(restored == 3)
+        #expect(left == [.leaveOut(.notChosen), .leaveOut(.notYet)])
+    }
+
+    @Test func shortenedRecordsCountAsOverlapped() throws {
+        let file = try TestExport(entry(source: "Watch", 0, 10, "100") + entry(source: "iPhone", 0, 10, "90") + entry(source: "iPhone", 5, 20, "90") + entry(source: "iPhone", 30, 40, "90"))
+        #expect(try Summary(ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())).overlapped == 2)
+    }
+
+    @Test func readingCanBeStopped() throws {
+        struct Stop: Error {}
+        let file = try TestExport(entry(0, 10, "100"))
+        #expect(throws: Stop.self) { try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled()) { _ in throw Stop() } }
+    }
 }

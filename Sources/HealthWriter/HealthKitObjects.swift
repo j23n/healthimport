@@ -48,7 +48,6 @@ extension PlannedItem {
         case .record(let record): try record.healthKitSample()
         case .group(let group): try group.healthKitCorrelation()
         case .workout: throw Unusable(description: "A workout is saved on its own")
-        case .other(let element, _): throw Unusable(description: "\(element.name) isn't written yet")
         }
     }
 }

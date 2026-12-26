@@ -62,8 +62,6 @@ public enum PlannedItem: Sendable, Equatable {
     case record(PlannedRecord)
     case group(PlannedGroup)
     case workout(PlannedWorkout)
-    /// A hearing test or glasses prescription, as the export has it.
-    case other(Element, identifier: String)
 }
 
 /// Why an entry isn't restored.
@@ -77,6 +75,10 @@ public enum Omission: String, Codable, Sendable, CaseIterable {
     case unreadable
     /// Another device measured the same time.
     case overlapped
+    /// Hearing tests and glasses prescriptions, which HealthKit takes and the importer can't write yet.
+    case notYet
+    /// The person left out its kind of data.
+    case notChosen
 }
 
 /// The details in which the importer keeps what HealthKit replaces with the importer's own.

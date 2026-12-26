@@ -2,12 +2,13 @@
 
 Reads an Apple Health export and writes it back into Health on an iPhone.
 
-**Status: before the first version.** There is no importer app yet. What exists:
+**Status: before the first version.** The app hasn't been tried on a real iPhone with a real export. What exists:
 
+- **The app** ([App](App)) reads an export, shows what it will restore, writes it into Health and can remove all of it again.
 - **The export check** ([tools/export-check](tools/export-check)) tells you whether the importer will handle everything in your export, without showing anyone your data.
 - **The probe** ([Probe](Probe)) is a test app that saves one made-up record of each type in the iOS Simulator, to find out what HealthKit accepts. It also tries repeated records, overlapping steps, groups, a workout with a route, and removing everything again. At the end it imports a made-up export twice and undoes it.
 - **The plan** ([Sources/ImportPlan](Sources/ImportPlan)) reads an export and decides what happens to each record. `swift run -c release import-plan export.zip` shows the result, without Health and without writing anything. It names the kinds of data you have, so keep its output to yourself. `--day 2026-05-03` shows one day's totals instead, to compare with what Health shows for that day. `--check-overlaps` compares each day's active energy with the Move ring in the export, which Apple has settled across devices. It prints percentages only, so its output is safe to share.
-- **The writer** ([Sources/ImportRun](Sources/ImportRun), [Sources/HealthWriter](Sources/HealthWriter)) saves measurements, blood pressure, food, and workouts with their routes into Health. No app uses it yet, except the probe, which tries it with a made-up export. Hearing tests and glasses prescriptions aren't written yet.
+- **The writer** ([Sources/ImportRun](Sources/ImportRun), [Sources/HealthWriter](Sources/HealthWriter)) saves measurements, blood pressure, food, and workouts with their routes into Health. The probe tries it with a made-up export. Hearing tests and glasses prescriptions aren't written yet.
 
 ## What the plan decides
 
@@ -37,7 +38,7 @@ xcodegen
 open HealthImport.xcodeproj
 ```
 
-Then build in Xcode and run it in the Simulator. `make probe` does the same without Xcode's window, and prints where HealthKit and [coverage.json](Sources/Coverage/coverage.json) disagree. `make help` lists the other commands.
+Then build in Xcode. The scheme HealthImport is the app, and HealthProbe the probe. With the launch argument `-demo`, a Debug build in the Simulator imports a made-up export. `make screens` does that by itself and takes a picture of each screen. `make probe` runs the probe and prints where HealthKit and [coverage.json](Sources/Coverage/coverage.json) disagree. `make help` lists the other commands.
 
 ## Sources
 

@@ -7,6 +7,15 @@ import HealthExport
 /// Making a plan reads the export once, to learn which times each device covers and which records are
 /// parts of a group. `decisions` reads it again, so a large export never has to fit in memory.
 public struct ImportPlan: Sendable {
+    /// What the person decides before anything is written.
+    public struct Choices: Codable, Sendable, Equatable {
+        public var leftOut: Set<Category> = []
+        /// Keeps every record where devices overlap, so totals can be too high.
+        public var keepsEveryDevice = false
+
+        public init() {}
+    }
+
     public enum Decision: Sendable, Equatable {
         /// More than one when another device covers a time in the middle.
         case restore([PlannedItem])
@@ -16,13 +25,16 @@ public struct ImportPlan: Sendable {
     }
 
     public let export: HealthExport
+    /// Change them only before an import starts: another choice makes other records of the same entry.
+    public var choices = Choices()
     private let coverage: Coverage
     private var overlaps: [String: Overlaps] = [:]
     /// How often each part occurs in the groups that are restored. The export repeats these parts on their own.
     private var parts: [Fingerprint: Int] = [:]
 
     /// Calls `progress` with the part of the export that was read, from 0 to 1, about once for every percent.
-    public init(export: HealthExport, coverage: Coverage, progress: (Double) -> Void = { _ in }) throws {
+    /// It can throw to stop the reading.
+    public init(export: HealthExport, coverage: Coverage, progress: (Double) throws -> Void = { _ in }) throws {
         self.export = export
         self.coverage = coverage
         var overlaps: [String: Overlaps] = [:]
@@ -30,7 +42,7 @@ public struct ImportPlan: Sendable {
         var items = try export.items()
         var steps = PercentSteps()
         while let element = try items.next() {
-            if let fraction = steps.next(items.fraction) { progress(fraction) }
+            if let fraction = steps.next(items.fraction) { try progress(fraction) }
             if element.name == "Correlation" {
                 // The parts of a group that can't be restored stand for themselves.
                 guard case .restore = Self.decideGroup(element, coverage) else { continue }
@@ -89,6 +101,12 @@ public struct ImportPlan: Sendable {
     // MARK: Decisions
 
     fileprivate func decide(_ element: Element) -> Decision {
+        let decision = decideFreely(element)
+        if !choices.leftOut.isEmpty, case .restore = decision, choices.leftOut.contains(Category(type: element["type"] ?? element.name)) { return .leaveOut(.notChosen) }
+        return decision
+    }
+
+    private func decideFreely(_ element: Element) -> Decision {
         switch element.name {
         case "Record":
             return decideRecord(element)
@@ -96,9 +114,13 @@ public struct ImportPlan: Sendable {
             return Self.decideGroup(element, coverage)
         case "Workout":
             guard let kind = element["workoutActivityType"].flatMap({ coverage.workoutTypes[$0] }) else { return .leaveOut(.unknownType) }
-            return Self.workout(element, activityType: kind, coverage).map { .restore([.workout($0)]) } ?? .leaveOut(.unreadable)
+            guard var workout = Self.workout(element, activityType: kind, coverage) else { return .leaveOut(.unreadable) }
+            if choices.keepsEveryDevice {
+                workout.measurements = Set(workout.measurements.map { .init(type: $0.type, isSettled: false) })
+            }
+            return .restore([.workout(workout)])
         case "Audiogram", "VisionPrescription":
-            return .restore([.other(element, identifier: Fingerprint(element).text)])
+            return .leaveOut(.notYet)
         case "ActivitySummary", "ClinicalRecord", "Me":
             return .leaveOut(.closedToApps)
         default:
@@ -121,7 +143,7 @@ public struct ImportPlan: Sendable {
         let type = coverage.types[name]
         if let omission = Self.omission(of: type) { return .leaveOut(omission) }
         guard let type, let record = Self.record(element, name, type, coverage), let span = Self.span(element) else { return .leaveOut(.unreadable) }
-        guard let overlaps = overlaps[name], !Self.isEntered(element), case .quantity(let value, let unit) = record.value else {
+        guard !choices.keepsEveryDevice, let overlaps = overlaps[name], !Self.isEntered(element), case .quantity(let value, let unit) = record.value else {
             return .restore([.record(record)])
         }
         let kept = overlaps.uncovered(Source(element), span)
