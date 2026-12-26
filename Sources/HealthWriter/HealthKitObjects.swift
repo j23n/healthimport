@@ -58,7 +58,8 @@ extension PlannedRecord {
             let type = sampleType(self.type)
             let metadata = try healthKitMetadata(details, identifier: identifier)
             // An export has whole seconds, so a short record can look like a moment, which sound levels can't be.
-            let end = type.map { $0.isMinimumDurationRestricted ? max(end, start.addingTimeInterval($0.minimumAllowedDuration)) : end } ?? end
+            // A date can't hold a millisecond exactly, so it gets a bit more than HealthKit's minimum.
+            let end = type.map { $0.isMinimumDurationRestricted ? max(end, start.addingTimeInterval($0.minimumAllowedDuration * 1.01)) : end } ?? end
             switch (value, type) {
             case (.quantity(let number, let unit), let type as HKQuantityType):
                 return try HKQuantitySample(
