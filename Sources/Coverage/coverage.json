@@ -102,7 +102,7 @@
     "HKCategoryValueVaginalBleedingNone": 5,
     "HKCategoryValueVaginalBleedingUnspecified": 1
    },
-   "write": "yes",
+   "write": "test",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierBleedingAfterPregnancy": {
@@ -424,7 +424,7 @@
    "values": {
     "HKCategoryValueNotApplicable": 0
    },
-   "write": "test",
+   "write": "no",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierIntermenstrualBleeding": {
@@ -453,7 +453,7 @@
    "values": {
     "HKCategoryValueNotApplicable": 0
    },
-   "write": "test",
+   "write": "no",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierLactation": {
@@ -540,7 +540,7 @@
     "HKCategoryValueMenopausalStatePerimenopause": 2,
     "HKCategoryValueNotApplicable": 0
    },
-   "write": "yes",
+   "write": "test",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierMenstrualFlow": {
@@ -640,7 +640,7 @@
     "HKCategoryValueVaginalBleedingNone": 5,
     "HKCategoryValueVaginalBleedingUnspecified": 1
    },
-   "write": "test",
+   "write": "no",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierPregnancy": {
@@ -678,7 +678,7 @@
    "values": {
     "HKCategoryValueNotApplicable": 0
    },
-   "write": "test",
+   "write": "no",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierRapidPoundingOrFlutteringHeartbeat": {
@@ -773,7 +773,7 @@
    "values": {
     "HKCategoryValueNotApplicable": 0
    },
-   "write": "test",
+   "write": "no",
    "sensitive": true
   },
   "HKCategoryTypeIdentifierSleepChanges": {
@@ -872,12 +872,12 @@
   "HKQuantityTypeIdentifierAppleMoveTime": {
    "kind": "quantity",
    "unit": "min",
-   "write": "test"
+   "write": "no"
   },
   "HKQuantityTypeIdentifierAppleSleepingBreathingDisturbances": {
    "kind": "quantity",
    "unit": "count",
-   "write": "test",
+   "write": "no",
    "sensitive": true
   },
   "HKQuantityTypeIdentifierAppleSleepingWristTemperature": {
@@ -1232,7 +1232,7 @@
   "HKQuantityTypeIdentifierEnvironmentalSoundReduction": {
    "kind": "quantity",
    "unit": "dBASPL",
-   "write": "test"
+   "write": "yes"
   },
   "HKQuantityTypeIdentifierEstimatedWorkoutEffortScore": {
    "kind": "quantity",
@@ -1272,7 +1272,7 @@
   "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD": {
    "kind": "quantity",
    "unit": "ms",
-   "write": "yes"
+   "write": "test"
   },
   "HKQuantityTypeIdentifierHeartRateVariabilitySDNN": {
    "kind": "quantity",
@@ -1287,7 +1287,7 @@
   "HKQuantityTypeIdentifierHipCircumference": {
    "kind": "quantity",
    "unit": "m",
-   "write": "yes"
+   "write": "test"
   },
   "HKQuantityTypeIdentifierInhalerUsage": {
    "kind": "quantity",
@@ -1309,7 +1309,7 @@
   "HKQuantityTypeIdentifierNikeFuel": {
    "kind": "quantity",
    "unit": "count",
-   "write": "test"
+   "write": "no"
   },
   "HKQuantityTypeIdentifierNumberOfAlcoholicBeverages": {
    "kind": "quantity",
@@ -1446,7 +1446,7 @@
   "HKQuantityTypeIdentifierWalkingAsymmetryPercentage": {
    "kind": "quantity",
    "unit": "%",
-   "write": "yes"
+   "write": "no"
   },
   "HKQuantityTypeIdentifierWalkingDoubleSupportPercentage": {
    "kind": "quantity",

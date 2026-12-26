@@ -30,6 +30,6 @@ One thing to look at before you send it: a type or detail that the importer has 
 | `make_sample.py` | Writes a made-up export, with or without gaps |
 | `test_check_export.py` | Tests, run with `python3 -m unittest`. One plants marker text in every personal field and proves that none of it reaches `share.txt` or the screen. |
 
-"Handled" means the plan covers it. Whether HealthKit accepts each type still has to be confirmed on an iPhone.
+"Handled" means the plan covers it. `make probe` tries each type against HealthKit in the iOS Simulator.
 
 The identifier, unit and value lists in `coverage.json` are derived from [@kingstinct/react-native-healthkit](https://github.com/kingstinct/react-native-healthkit) (MIT, © 2020 Robert Herber) and Apple's documentation.
