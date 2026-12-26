@@ -404,8 +404,8 @@ final class Probe {
         return result
     }
 
-    /// The sample's run, as its export describes it.
-    private static let sampleWorkout = "1 workout of 28 minutes with 5100 m, 330 kcal, 7 heart rates, 4 events, 2 activities, 1 route of 300 places"
+    /// The sample's run, as its export describes it. HealthKit leaves out what was recorded in the pause: one of the 7 heart rates.
+    private static let sampleWorkout = "1 workout of 28 minutes with 4760 m, 308 kcal, 6 heart rates, 4 events, 2 activities, 1 route of 300 places"
 
     /// What this app's workouts have, to compare with the sample.
     private func myWorkouts() async throws -> String {

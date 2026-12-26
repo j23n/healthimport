@@ -57,6 +57,8 @@ def blood_pressure(moment):
 
 def workout_records(start):
     for minute in range(30):
+        if minute in (15, 16):
+            continue  # the pause
         moment = start + timedelta(minutes=minute)
         yield record(Q + "DistanceWalkingRunning", moment, 1, "0.17", "km")
         yield record(Q + "ActiveEnergyBurned", moment, 1, 11, "kcal")
@@ -76,8 +78,8 @@ def workout(start, number):
             + f'<WorkoutEvent type="HKWorkoutEventTypeResume" date="{stamp(start + timedelta(minutes=17))}"/>'
             + f'<WorkoutActivity uuid="1" startDate="{stamp(start)}" endDate="{middle}" duration="15" durationUnit="min"/>'
             + f'<WorkoutActivity uuid="2" startDate="{middle}" endDate="{stamp(end)}" duration="13" durationUnit="min"/>'
-            + f'<WorkoutStatistics type="{Q}DistanceWalkingRunning" {span} sum="5.1" unit="km"/>'
-            + f'<WorkoutStatistics type="{Q}ActiveEnergyBurned" {span} sum="330" unit="kcal"/>'
+            + f'<WorkoutStatistics type="{Q}DistanceWalkingRunning" {span} sum="4.76" unit="km"/>'
+            + f'<WorkoutStatistics type="{Q}ActiveEnergyBurned" {span} sum="308" unit="kcal"/>'
             + f'<WorkoutRoute {WATCH} creationDate="{stamp(end)}" {span}><FileReference path="/workout-routes/route_{number}.gpx"/></WorkoutRoute></Workout>\n')
 
 
