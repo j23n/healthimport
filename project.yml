@@ -1,5 +1,5 @@
 # XcodeGen spec. `xcodegen` writes the Xcode project from it; git ignores the project, so edit this file.
-# So far it holds the probe, a test app that finds out what HealthKit lets an app save.
+# It holds the app, and the probe, a test app that finds out what HealthKit lets an app save.
 
 name: HealthImport
 
@@ -13,8 +13,8 @@ options:
     iOS: "26.0"
 
 configFiles:
-  Debug: Probe/Config/Project.xcconfig
-  Release: Probe/Config/Project.xcconfig
+  Debug: Config/Project.xcconfig
+  Release: Config/Project.xcconfig
 
 settings:
   base:
@@ -26,6 +26,67 @@ packages:
     path: .
 
 targets:
+  HealthImport:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: App/Assets.xcassets
+    postBuildScripts:
+      # The made-up export of the -demo launch argument. It's never in a Release build.
+      - name: Made-up export
+        script: |
+          sample="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/sample.zip"
+          rm -f "$sample"
+          if [ "$CONFIGURATION" = Debug ]; then python3 "$SRCROOT/tools/export-check/make_sample.py" --days 30 "$sample"; fi
+        basedOnDependencyAnalysis: false
+      - name: Build number
+        script: '"$SRCROOT/.apple-ci/build-number.sh"'
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
+        PRODUCT_NAME: HealthImport
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: App/Config/HealthImport.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: App/Config/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Health Import
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Writes the records of your export into Health.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Finds what Health already has, so nothing is written twice.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # The build number script reads .git, and Python writes outside the listed files.
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    dependencies:
+      - package: HealthImportKit
+        products: [Coverage, HealthExport, HealthWriter, ImportPlan, ImportRun]
+
+  HealthImportUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: App/UITests
+      - path: App/TestSupport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - target: HealthImport
+
   HealthProbe:
     type: application
     platform: iOS
@@ -45,7 +106,7 @@ targets:
         basedOnDependencyAnalysis: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).probe
         PRODUCT_NAME: HealthProbe
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -70,15 +131,30 @@ targets:
     platform: iOS
     sources:
       - path: Probe/UITests
+      - path: App/TestSupport
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).uitests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).probe.uitests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
     dependencies:
       - target: HealthProbe
 
 schemes:
+  HealthImport:
+    build:
+      targets:
+        HealthImport: all
+    run:
+      config: Debug
+      commandLineArguments:
+        "-demo": false
+    test:
+      config: Debug
+      targets:
+        - HealthImportUITests
+    archive:
+      config: Release
   HealthProbe:
     build:
       targets:

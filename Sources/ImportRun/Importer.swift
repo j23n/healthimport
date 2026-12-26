@@ -30,7 +30,7 @@ public struct Importer<Store: RecordStore>: Sendable {
         var allowed: [String: Bool] = [:]
         var workouts: [PlannedWorkout] = []
 
-        while let (_, decision) = try decisions.next() {
+        while let (element, decision) = try decisions.next() {
             position += 1
             if position.isMultiple(of: 1000) { try Task.checkCancellation() }
             guard case .restore(let items) = decision else { continue }
@@ -38,11 +38,7 @@ public struct Importer<Store: RecordStore>: Sendable {
             // The decisions before the place are made again, because later ones can depend on them.
             guard position > progress.position else { continue }
             for item in items {
-                if case .workout = item { continue }
-                guard let types = item.types else {
-                    progress.notWritten += 1
-                    continue
-                }
+                guard let types = item.types else { continue }
                 for type in types where allowed[type] == nil {
                     allowed[type] = await store.canSave(type)
                 }
@@ -59,6 +55,7 @@ public struct Importer<Store: RecordStore>: Sendable {
                 try await write(batch, &progress)
                 batch = []
                 progress.position = position
+                progress.type = element.name == "Record" || element.name == "Correlation" ? element["type"] : element.name
                 try await didSave(progress)
             }
         }
@@ -74,6 +71,7 @@ public struct Importer<Store: RecordStore>: Sendable {
         _ workouts: [PlannedWorkout], _ export: HealthExport, _ progress: inout ImportProgress, _ didSave: @Sendable (ImportProgress) async throws -> Void
     ) async throws {
         guard progress.workouts < workouts.count else { return }
+        progress.allWorkouts = workouts.count
         let isAllowed = await store.canSave(PlannedWorkout.typeName), areRoutesAllowed = await store.canSave(PlannedRoute.typeName)
         for workout in workouts[progress.workouts...] {
             try Task.checkCancellation()
@@ -194,7 +192,7 @@ private extension PlannedItem {
         switch self {
         case .record(let record): [record]
         case .group(let group): group.parts
-        case .workout, .other: []
+        case .workout: []
         }
     }
 
@@ -203,11 +201,11 @@ private extension PlannedItem {
         if case .group(let group) = self { group.parts.map { .record($0) } } else { [] }
     }
 
-    /// The types it takes permission for, or nil for what isn't written with the records.
+    /// The types it takes permission for, or nil for a workout, which isn't written with the records.
     var types: Set<String>? {
         switch self {
         case .record, .group: Set(records.map(\.type))
-        case .workout, .other: nil
+        case .workout: nil
         }
     }
 
@@ -216,7 +214,6 @@ private extension PlannedItem {
         case .record(let record): record.type
         case .group(let group): group.type
         case .workout: PlannedWorkout.typeName
-        case .other(let element, _): element.name
         }
     }
 
@@ -225,7 +222,6 @@ private extension PlannedItem {
         case .record(let record): record.start
         case .group(let group): group.start
         case .workout(let workout): workout.start
-        case .other: nil
         }
     }
 }

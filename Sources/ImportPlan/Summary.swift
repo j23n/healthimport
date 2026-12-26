@@ -21,13 +21,23 @@ public struct Summary: Codable, Sendable, Equatable {
     /// By Apple's identifier, or by the element's name for entries without one.
     public private(set) var types: [String: Count] = [:]
 
-    /// Reads the export once more, and calls `progress` as `ImportPlan` does.
-    public init(_ plan: ImportPlan, progress: (Double) -> Void = { _ in }) throws {
-        var types: [String: Count] = [:]
+    /// All entries of the export, with those that hold no data.
+    public private(set) var entries = 0
+    /// Workouts with a route.
+    public private(set) var routes = 0
+    /// The years the records start in.
+    public private(set) var years: ClosedRange<Int>?
+
+    /// Reads the export once more, and calls `progress` as `ImportPlan` does, with what it has found so far.
+    public init(_ plan: ImportPlan, progress: (Double, Summary) throws -> Void = { _, _ in }) throws {
         var decisions = try plan.decisions()
         var steps = PercentSteps()
         while let (element, decision) = try decisions.next() {
-            if let fraction = steps.next(decisions.fraction) { progress(fraction) }
+            if let fraction = steps.next(decisions.fraction) { try progress(fraction, self) }
+            entries += 1
+            if let year = element["startDate"]?.prefix(4), let year = Int(year) {
+                years = min(years?.lowerBound ?? year, year)...max(years?.upperBound ?? year, year)
+            }
             let isTyped = element.name == "Record" || element.name == "Correlation"
             let name = isTyped ? element["type"] ?? "" : element.name
             guard element.name != "ExportDate" else { continue }
@@ -54,12 +64,49 @@ public struct Summary: Codable, Sendable, Equatable {
                 }) {
                     count.withoutRecords += 1
                 }
+                if case .workout(let workout)? = items.first, !workout.routes.isEmpty { routes += 1 }
                 if case .record(let record)? = items.first, record.details[OriginKey.fullValue] != nil {
                     count.trimmed += 1
                 }
             }
             types[name] = count
         }
-        self.types = types
+    }
+
+    // MARK: For the review
+
+    public struct Group: Sendable, Equatable, Identifiable {
+        public let category: Category
+        /// Entries that will be written, before the person leaves anything out.
+        public let restored: Int
+        public var id: Category { category }
+    }
+
+    /// The groups that have something to restore. The copies that an export makes of a food entry's parts don't count.
+    public func groups(_ choices: ImportPlan.Choices) -> [Group] {
+        var restored: [Category: Int] = [:]
+        for (name, count) in types {
+            restored[Category(type: name), default: 0] += count.restored - count.inGroups + (choices.keepsEveryDevice ? count.leftOut[Omission.overlapped.rawValue] ?? 0 : 0)
+        }
+        return Category.allCases.compactMap { category in
+            restored[category].flatMap { $0 > 0 ? Group(category: category, restored: $0) : nil }
+        }
+    }
+
+    /// The entries that will be written.
+    public func restored(_ choices: ImportPlan.Choices) -> Int {
+        groups(choices).filter { !choices.leftOut.contains($0.category) }.reduce(0) { $0 + $1.restored }
+    }
+
+    /// The types that will be written, to ask permission for.
+    public func restoredTypes(_ choices: ImportPlan.Choices) -> Set<String> {
+        var names = Set(types.filter { $0.value.restored > 0 && !choices.leftOut.contains(Category(type: $0.key)) }.keys)
+        if routes > 0, names.contains(PlannedWorkout.typeName) { names.insert(PlannedRoute.typeName) }
+        return names
+    }
+
+    /// How many entries were left out for this reason, by type, the most first.
+    public func leftOut(for reason: Omission) -> [(type: String, count: Int)] {
+        types.compactMap { name, count in count.leftOut[reason.rawValue].map { (name, $0) } }.sorted { ($1.count, $0.type) < ($0.count, $1.type) }
     }
 }

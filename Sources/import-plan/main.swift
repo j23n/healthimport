@@ -111,7 +111,8 @@ do {
     } else if checksOverlaps {
         show(try OverlapCheck(plan, progress: showProgress(2)))
     } else {
-        let summary = try Summary(plan, progress: showProgress(2))
+        let showSecondPass = showProgress(2)
+        let summary = try Summary(plan) { fraction, _ in showSecondPass(fraction) }
         if isJSON {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

@@ -21,6 +21,8 @@ public struct HealthKitStore: RecordStore {
         self.types = types
     }
 
+    public static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
     // MARK: Permission
 
     /// Asks to write these types, and to read them to find what's already there. Apple's sheet lists only what wasn't decided before.
@@ -88,6 +90,14 @@ public struct HealthKitStore: RecordStore {
         default:
             return .refused(reason: error.localizedDescription)
         }
+    }
+
+    /// The sum of everything the importer has saved of a type that adds up, such as steps. Nil when Health can't tell.
+    public func total(of name: String, unit: String) async -> Double? {
+        guard let type = types[name] as? HKQuantityType, let unit = try? catching({ HKUnit(from: unit) }), type.is(compatibleWith: unit) else { return nil }
+        let mine = HKQuery.predicateForObjects(from: HKSource.default())
+        let query = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: type, predicate: mine), options: .cumulativeSum)
+        return try? await query.result(for: store)?.sumQuantity()?.doubleValue(for: unit)
     }
 
     public func removeAll() async throws -> Int {

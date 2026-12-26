@@ -2,6 +2,6 @@
 // root, which git ignores. Without it the project has no team, as in CI.
 
 DEVELOPMENT_TEAM =
-APP_BUNDLE_IDENTIFIER = com.j23n.healthimport.probe
+APP_BUNDLE_IDENTIFIER = com.j23n.healthimport
 
-#include? "../../Signing.xcconfig"
+#include? "../Signing.xcconfig"
