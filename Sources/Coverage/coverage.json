@@ -430,12 +430,7 @@
   "HKCategoryTypeIdentifierIntermenstrualBleeding": {
    "kind": "category",
    "values": {
-    "HKCategoryValueNotApplicable": 0,
-    "HKCategoryValueVaginalBleedingHeavy": 4,
-    "HKCategoryValueVaginalBleedingLight": 2,
-    "HKCategoryValueVaginalBleedingMedium": 3,
-    "HKCategoryValueVaginalBleedingNone": 5,
-    "HKCategoryValueVaginalBleedingUnspecified": 1
+    "HKCategoryValueNotApplicable": 0
    },
    "write": "yes",
    "sensitive": true
