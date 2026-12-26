@@ -10,13 +10,15 @@ public struct ImportPlan: Sendable {
     public enum Decision: Sendable, Equatable {
         /// More than one when another device covers a time in the middle.
         case restore([PlannedItem])
+        /// A copy of a part of blood pressure or food. The part is restored with its group.
+        case restoreInGroup
         case leaveOut(Omission)
     }
 
     public let export: HealthExport
     private let coverage: Coverage
     private var overlaps: [String: Overlaps] = [:]
-    /// How often each part of a group occurs in the groups.
+    /// How often each part occurs in the groups that are restored. The export repeats these parts on their own.
     private var parts: [Fingerprint: Int] = [:]
 
     /// Calls `progress` with the part of the export that was read, from 0 to 1, about once for every percent.
@@ -30,6 +32,8 @@ public struct ImportPlan: Sendable {
         while let element = try items.next() {
             if let fraction = steps.next(items.fraction) { progress(fraction) }
             if element.name == "Correlation" {
+                // The parts of a group that can't be restored stand for themselves.
+                guard case .restore = Self.decideGroup(element, coverage) else { continue }
                 for part in element.children where part.name == "Record" {
                     parts[Fingerprint(part), default: 0] += 1
                 }
@@ -70,7 +74,7 @@ public struct ImportPlan: Sendable {
                 let fingerprint = Fingerprint(element)
                 if let left = partsLeft[fingerprint] {
                     partsLeft[fingerprint] = left > 1 ? left - 1 : nil
-                    return (element, .leaveOut(.partOfGroup))
+                    return (element, .restoreInGroup)
                 }
             }
             return (element, plan.decide(element))
@@ -84,7 +88,7 @@ public struct ImportPlan: Sendable {
         case "Record":
             return decideRecord(element)
         case "Correlation":
-            return decideGroup(element)
+            return Self.decideGroup(element, coverage)
         case "Workout":
             guard let kind = element["workoutActivityType"], coverage.workoutTypes[kind] != nil else { return .leaveOut(.unknownType) }
             return Self.span(element) == nil ? .leaveOut(.unreadable) : .restore([.other(element, identifier: Fingerprint(element).text)])
@@ -98,7 +102,7 @@ public struct ImportPlan: Sendable {
     }
 
     /// Why a type isn't restored, or nil.
-    private func omission(of type: Coverage.DataType?) -> Omission? {
+    private static func omission(of type: Coverage.DataType?) -> Omission? {
         switch type?.write {
         case .yes: nil
         case .no: .closedToApps
@@ -110,8 +114,8 @@ public struct ImportPlan: Sendable {
     private func decideRecord(_ element: Element) -> Decision {
         let name = element["type"] ?? ""
         let type = coverage.types[name]
-        if let omission = omission(of: type) { return .leaveOut(omission) }
-        guard let type, let record = record(element, name, type), let span = Self.span(element) else { return .leaveOut(.unreadable) }
+        if let omission = Self.omission(of: type) { return .leaveOut(omission) }
+        guard let type, let record = Self.record(element, name, type, coverage), let span = Self.span(element) else { return .leaveOut(.unreadable) }
         guard let overlaps = overlaps[name], !Self.isEntered(element), case .quantity(let value, let unit) = record.value else {
             return .restore([.record(record)])
         }
@@ -129,7 +133,7 @@ public struct ImportPlan: Sendable {
         })
     }
 
-    private func decideGroup(_ element: Element) -> Decision {
+    private static func decideGroup(_ element: Element, _ coverage: Coverage) -> Decision {
         let name = element["type"] ?? ""
         if let omission = omission(of: coverage.types[name]) { return .leaveOut(omission) }
         guard let span = Self.span(element) else { return .leaveOut(.unreadable) }
@@ -138,20 +142,20 @@ public struct ImportPlan: Sendable {
             let partName = child["type"] ?? ""
             let type = coverage.types[partName]
             if let omission = omission(of: type) { return .leaveOut(omission) }
-            guard let type, let part = record(child, partName, type) else { return .leaveOut(.unreadable) }
+            guard let type, let part = record(child, partName, type, coverage) else { return .leaveOut(.unreadable) }
             parts.append(part)
         }
         guard !parts.isEmpty else { return .leaveOut(.unreadable) }
         let fingerprint = Fingerprint(element, parts: element.children.filter { $0.name == "Record" }.map { Fingerprint($0) })
         return .restore([.group(PlannedGroup(
             type: name, start: Date(timeIntervalSince1970: TimeInterval(span.lowerBound)), end: Date(timeIntervalSince1970: TimeInterval(span.upperBound)),
-            identifier: fingerprint.text, device: element["device"].map { Device($0) }, details: details(element), parts: parts
+            identifier: fingerprint.text, device: element["device"].map { Device($0) }, details: details(element, coverage), parts: parts
         ))])
     }
 
     // MARK: Values
 
-    private func record(_ element: Element, _ name: String, _ type: Coverage.DataType) -> PlannedRecord? {
+    private static func record(_ element: Element, _ name: String, _ type: Coverage.DataType, _ coverage: Coverage) -> PlannedRecord? {
         guard let span = Self.span(element) else { return nil }
         let value: PlannedRecord.Value
         switch type.kind {
@@ -167,12 +171,12 @@ public struct ImportPlan: Sendable {
         }
         return PlannedRecord(
             type: name, value: value, start: Date(timeIntervalSince1970: TimeInterval(span.lowerBound)), end: Date(timeIntervalSince1970: TimeInterval(span.upperBound)),
-            identifier: Fingerprint(element).text, device: element["device"].map { Device($0) }, details: details(element)
+            identifier: Fingerprint(element).text, device: element["device"].map { Device($0) }, details: details(element, coverage)
         )
     }
 
     /// The details HealthKit would accept, and where the entry comes from.
-    private func details(_ element: Element) -> [String: DetailValue] {
+    private static func details(_ element: Element, _ coverage: Coverage) -> [String: DetailValue] {
         var details: [String: DetailValue] = [:]
         for (key, text) in element.metadata {
             // Apple's internal ones are closed to apps, and the importer sets its own sync identifier.

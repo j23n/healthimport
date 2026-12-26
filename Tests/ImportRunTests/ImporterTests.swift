@@ -11,11 +11,13 @@ private actor TestStore: RecordStore {
     var saved: [String: PlannedItem] = [:]
     var batches: [Int] = []
     var refusedValue: Double?
+    var refusesGroups = false
     var savesLeft = Int.max
     var forbidden: Set<String> = []
     var others: [String: [StoredRecord]] = [:]
 
-    func set(refusedValue: Double? = nil, savesLeft: Int = .max, forbidden: Set<String> = [], others: [String: [StoredRecord]] = [:]) {
+    func set(refusesGroups: Bool = false, refusedValue: Double? = nil, savesLeft: Int = .max, forbidden: Set<String> = [], others: [String: [StoredRecord]] = [:]) {
+        self.refusesGroups = refusesGroups
         self.refusedValue = refusedValue
         self.savesLeft = savesLeft
         self.forbidden = forbidden
@@ -36,7 +38,9 @@ private actor TestStore: RecordStore {
             case .record(let record):
                 if let refusedValue, record.value == .quantity(refusedValue, unit: "count/min") { throw .refused(reason: "too much") }
                 new[record.identifier] = item
-            case .group(let group): new[group.identifier] = item
+            case .group(let group):
+                if refusesGroups { throw .refused(reason: "no groups") }
+                new[group.identifier] = item
             case .other: throw .refused(reason: "unexpected")
             }
         }
@@ -110,6 +114,13 @@ private actor Journal {
         #expect(end.setAside == [.init(type: "HKQuantityTypeIdentifierHeartRate", start: Date(timeIntervalSince1970: 1_767_269_100), reason: "too much")])
     }
 
+    @Test func aRefusedGroupsPartsAreSavedOnTheirOwn() async throws {
+        await store.set(refusesGroups: true)
+        let end = try await run()
+        #expect(end.saved == 12)
+        #expect(end.refused == 0)
+    }
+
     @Test func continuesAfterAStop() async throws {
         await store.set(savesLeft: 2)
         await #expect(throws: SaveError.unavailable(reason: "locked")) { try await run() }
@@ -132,8 +143,8 @@ private actor Journal {
     @Test func leavesOutWhatThePersonDoesNotAllow() async throws {
         await store.set(forbidden: ["HKQuantityTypeIdentifierBloodPressureDiastolic"])
         let end = try await run()
-        #expect(end.saved == 10)
-        #expect(end.notAllowed == 1, "A group needs all of its types")
+        #expect(end.saved == 11, "The other half of the blood pressure is saved on its own")
+        #expect(end.notAllowed == 1)
     }
 
     @Test func leavesOutWhatIsAlreadyThere() async throws {

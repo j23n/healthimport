@@ -8,6 +8,8 @@ public struct Summary: Codable, Sendable, Equatable {
         public var restored = 0
         /// Restored without the time another device covers.
         public var trimmed = 0
+        /// Restored with the blood pressure or food entry they are a part of.
+        public var inGroups = 0
         public var leftOut: [String: Int] = [:]
         /// For types whose devices overlap: the sum of all records, and of what's restored, by unit.
         public var total: [String: Double] = [:]
@@ -34,6 +36,9 @@ public struct Summary: Codable, Sendable, Equatable {
                 count.total[unit, default: 0] += value
             }
             switch decision {
+            case .restoreInGroup:
+                count.restored += 1
+                count.inGroups += 1
             case .leaveOut(let reason):
                 count.leftOut[reason.rawValue, default: 0] += 1
             case .restore(let items):

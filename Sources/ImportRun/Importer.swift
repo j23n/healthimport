@@ -39,12 +39,17 @@ public struct Importer<Store: RecordStore>: Sendable {
                     progress.notWritten += 1
                     continue
                 }
-                var isAllowed = true
-                for type in types {
-                    if allowed[type] == nil { allowed[type] = await store.canSave(type) }
-                    isAllowed = isAllowed && allowed[type] == true
+                for type in types where allowed[type] == nil {
+                    allowed[type] = await store.canSave(type)
                 }
-                if isAllowed { batch.append(item) } else { progress.notAllowed += 1 }
+                if types.allSatisfy({ allowed[$0] == true }) {
+                    batch.append(item)
+                } else {
+                    // What's allowed of a group is saved on its own.
+                    let parts = item.partsAsRecords.filter { part in part.types?.allSatisfy { allowed[$0] == true } == true }
+                    batch += parts
+                    progress.notAllowed += max(1, item.partsAsRecords.count) - parts.count
+                }
             }
             if batch.count >= batchSize {
                 try await write(batch, &progress)
@@ -66,7 +71,7 @@ public struct Importer<Store: RecordStore>: Sendable {
         try await save(new[...], &progress)
     }
 
-    /// Halves a batch that's refused until it finds the records to blame.
+    /// Halves a batch that's refused until it finds the records to blame. A refused group's parts are saved on their own.
     private func save(_ items: ArraySlice<PlannedItem>, _ progress: inout ImportProgress) async throws {
         guard let first = items.first else { return }
         do {
@@ -77,6 +82,8 @@ public struct Importer<Store: RecordStore>: Sendable {
                 let middle = items.startIndex + items.count / 2
                 try await save(items[..<middle], &progress)
                 try await save(items[middle...], &progress)
+            } else if !first.partsAsRecords.isEmpty {
+                try await save(first.partsAsRecords[...], &progress)
             } else {
                 progress.refused += 1
                 if progress.setAside.count < ImportProgress.longestList {
@@ -129,6 +136,11 @@ private extension PlannedItem {
         case .group(let group): group.parts
         case .other: []
         }
+    }
+
+    /// A group's parts, to be saved without their group.
+    var partsAsRecords: [PlannedItem] {
+        if case .group(let group) = self { group.parts.map { .record($0) } } else { [] }
     }
 
     /// The types it takes permission for, or nil for what isn't written yet.

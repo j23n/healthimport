@@ -76,8 +76,6 @@ public enum Omission: String, Codable, Sendable, CaseIterable {
     case unreadable
     /// Another device measured the same time.
     case overlapped
-    /// The export repeats the parts of blood pressure and food on their own.
-    case partOfGroup
 }
 
 /// The details in which the importer keeps what HealthKit replaces with the importer's own.
