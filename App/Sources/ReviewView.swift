@@ -1,4 +1,6 @@
 import ImportPlan
+// Objective-C has a Category too.
+import enum ImportPlan.Category
 import SwiftUI
 
 struct ReviewView: View {
@@ -71,7 +73,7 @@ private struct ReviewList: View {
         Binding { !model.undecided.isEmpty } set: { if !$0 { model.undecided = [] } }
     }
 
-    private func isIncluded(_ category: ImportPlan.Category) -> Binding<Bool> {
+    private func isIncluded(_ category: Category) -> Binding<Bool> {
         Binding {
             !model.choices.leftOut.contains(category)
         } set: { isIncluded in
