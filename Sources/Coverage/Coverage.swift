@@ -22,6 +22,21 @@ public struct Coverage: Decodable, Sendable {
         public let values: [String: Int]?
         /// The export check never names a sensitive type in the report meant for sharing.
         public let sensitive: Bool?
+        /// Whether several devices measure the same thing at the same time, such as steps. Health adds
+        /// up everything one app saved, so the importer keeps one device's data for each moment.
+        public let overlaps: Bool?
+    }
+
+    /// What a detail (metadata) holds. The export writes them all as text.
+    public struct Detail: Decodable, Sendable {
+        public enum Kind: String, Decodable, Sendable {
+            case quantity, number, boolean, date, string
+            case choice = "enum"
+        }
+
+        public let kind: Kind
+        /// The numbers a choice can have.
+        public let values: [Int]?
     }
 
     /// By Apple's identifier, such as `HKQuantityTypeIdentifierStepCount`.
@@ -29,6 +44,12 @@ public struct Coverage: Decodable, Sendable {
     public let exportVersions: [Int]
     public let workoutTypes: [String: Int]
     public let workoutEvents: [String: Int]
+    /// By HealthKit's key without "MetadataKey", which only some keys have in an export.
+    private let metadata: [String: Detail]
+
+    public func detail(_ key: String) -> Detail? {
+        metadata[key] ?? (key.hasPrefix("HKMetadataKey") ? metadata["HK" + key.dropFirst("HKMetadataKey".count)] : nil)
+    }
 
     public static func bundled() throws -> Coverage {
         guard let url = Bundle.module.url(forResource: "coverage", withExtension: "json") else {

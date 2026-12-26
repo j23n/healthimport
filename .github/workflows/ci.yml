@@ -17,6 +17,9 @@ concurrency:
 jobs:
   linux:
     uses: j23n/apple-ci/.github/workflows/linux.yml@main
+    with:
+      # What the package's zip reader builds with.
+      apt-packages: zlib1g-dev
   macos:
     uses: j23n/apple-ci/.github/workflows/macos.yml@main
     with:

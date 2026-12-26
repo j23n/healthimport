@@ -1,0 +1,70 @@
+import Foundation
+import HealthExport
+
+/// A detail (metadata) in the form HealthKit wants.
+public enum DetailValue: Sendable, Equatable {
+    case quantity(Double, unit: String)
+    case number(Double)
+    case integer(Int)
+    case boolean(Bool)
+    case date(Date)
+    case text(String)
+}
+
+/// A record as the importer will save it.
+public struct PlannedRecord: Sendable, Equatable {
+    public enum Value: Sendable, Equatable {
+        case quantity(Double, unit: String)
+        case category(Int)
+    }
+
+    /// Apple's identifier, such as `HKQuantityTypeIdentifierStepCount`.
+    public var type: String
+    public var value: Value
+    public var start, end: Date
+    /// The same for the same record in every export, so importing twice changes nothing.
+    public var identifier: String
+    public var device: Device?
+    public var details: [String: DetailValue]
+}
+
+/// Blood pressure or food: records that belong together.
+public struct PlannedGroup: Sendable, Equatable {
+    public var type: String
+    public var start, end: Date
+    public var identifier: String
+    public var device: Device?
+    public var details: [String: DetailValue]
+    public var parts: [PlannedRecord]
+}
+
+public enum PlannedItem: Sendable, Equatable {
+    case record(PlannedRecord)
+    case group(PlannedGroup)
+    /// A workout, hearing test or glasses prescription, as the export has it.
+    case other(Element, identifier: String)
+}
+
+/// Why an entry isn't restored.
+public enum Omission: String, Codable, Sendable, CaseIterable {
+    /// HealthKit doesn't let apps save it.
+    case closedToApps
+    /// Nobody has tried whether HealthKit saves it.
+    case untried
+    case unknownType
+    /// Its value, unit or dates can't be read.
+    case unreadable
+    /// Another device measured the same time.
+    case overlapped
+    /// The export repeats the parts of blood pressure and food on their own.
+    case partOfGroup
+}
+
+/// The details in which the importer keeps what HealthKit replaces with the importer's own.
+public enum OriginKey {
+    public static let source = "com.j23n.healthimport.source"
+    public static let sourceVersion = "com.j23n.healthimport.sourceVersion"
+    public static let creationDate = "com.j23n.healthimport.creationDate"
+    /// The record's value before the time another device covers was taken out.
+    public static let fullValue = "com.j23n.healthimport.fullValue"
+}
