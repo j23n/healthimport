@@ -34,7 +34,7 @@ struct RootView: View {
         .disabled(model.isRemoving)
         .overlay {
             if model.isRemoving {
-                ProgressView("Removing").padding(24).background(.regularMaterial, in: .rect(cornerRadius: 16))
+                ProgressView(model.removed > 0 ? "\(model.removed.formatted()) records removed" : "Removing").monospacedDigit().padding(24).background(.regularMaterial, in: .rect(cornerRadius: 16))
             }
         }
         .alert(model.message?.title ?? "", isPresented: $model.showsMessage, presenting: model.message) { _ in

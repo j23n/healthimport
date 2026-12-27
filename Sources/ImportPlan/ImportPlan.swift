@@ -106,7 +106,7 @@ public struct ImportPlan: Sendable {
     fileprivate func decide(_ element: Element) -> Decision {
         if let month = choices.month, Month(element) != month { return .leaveOut(.notChosen) }
         let decision = decideFreely(element)
-        if !choices.leftOut.isEmpty, case .restore = decision, choices.leftOut.contains(Category(type: element["type"] ?? element.name)) { return .leaveOut(.notChosen) }
+        if !choices.leftOut.isEmpty, case .restore = decision, choices.leftOut.contains(Category(type: element.typeName)) { return .leaveOut(.notChosen) }
         return decision
     }
 
@@ -123,8 +123,10 @@ public struct ImportPlan: Sendable {
                 workout.measurements = Set(workout.measurements.map { .init(type: $0.type, isSettled: false) })
             }
             return .restore([.workout(workout)])
-        case "Audiogram", "VisionPrescription":
-            return .leaveOut(.notYet)
+        case PlannedHearingTest.typeName:
+            return Self.hearingTest(element, coverage).map { .restore([.hearingTest($0)]) } ?? .leaveOut(.unreadable)
+        case PlannedPrescription.typeName:
+            return Self.prescription(element, coverage).map { .restore([.prescription($0)]) } ?? .leaveOut(.unreadable)
         case "ActivitySummary", "ClinicalRecord", "Me":
             return .leaveOut(.closedToApps)
         default:
@@ -259,6 +261,11 @@ public struct ImportPlan: Sendable {
     private static func isEntered(_ element: Element) -> Bool {
         element.children.contains { $0["key"]?.hasSuffix("WasUserEntered") == true && $0["value"] == "1" }
     }
+}
+
+extension Element {
+    /// The name under which the entry counts: Apple's identifier for a record or a group, and the element's name for the rest.
+    var typeName: String { name == "Record" || name == "Correlation" ? self["type"] ?? "" : name }
 }
 
 /// Lets a progress through only when it reaches another percent.

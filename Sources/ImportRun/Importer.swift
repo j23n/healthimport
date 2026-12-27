@@ -120,11 +120,16 @@ public struct Importer<Store: RecordStore>: Sendable {
 
     private func write(_ batch: [PlannedItem], _ progress: inout ImportProgress) async throws {
         try Task.checkCancellation()
-        let new = try await withoutExisting(batch)
-        progress.alreadyThere += batch.count - new.count
-        if new.count < batch.count {
-            let kept = Set(new.flatMap(\.records).map(\.identifier))
-            progress.incomplete.formUnion(batch.flatMap(\.records).filter { !kept.contains($0.identifier) }.map(\.type))
+        let existing = try await existing(batch)
+        var new: [PlannedItem] = []
+        for item in batch {
+            // What leaves no trace can't be found, such as a prescription.
+            if !item.traces.isEmpty, item.traces.allSatisfy({ trace in existing[trace.kind]?[trace.start.second]?.contains { trace.matches($0) } == true }) {
+                progress.alreadyThere += 1
+                progress.incomplete.formUnion(item.types ?? [])
+            } else {
+                new.append(item)
+            }
         }
         try await save(new[...], &progress)
     }
@@ -154,31 +159,38 @@ public struct Importer<Store: RecordStore>: Sendable {
 
     // MARK: What's already in Health
 
-    /// A type and the unit its values are compared in.
-    private struct Kind: Hashable {
-        let type: String
-        let unit: String?
-    }
-
-    /// Leaves out what another app or device saved with the same type, time and value.
-    private func withoutExisting(_ items: [PlannedItem]) async throws -> [PlannedItem] {
-        var times: [Kind: ClosedRange<Date>] = [:]
-        for record in items.flatMap(\.records) {
-            let kind = Kind(type: record.type, unit: record.unit)
-            let known = times[kind] ?? record.start...record.start
-            times[kind] = min(known.lowerBound, record.start)...max(known.upperBound, record.start)
+    /// What other apps and devices saved around the time of these items, by the second it starts in.
+    private func existing(_ items: [PlannedItem]) async throws -> [Trace.Kind: [Int: [StoredRecord]]] {
+        var times: [Trace.Kind: ClosedRange<Date>] = [:]
+        for trace in items.flatMap(\.traces) {
+            let known = times[trace.kind] ?? trace.start...trace.start
+            times[trace.kind] = min(known.lowerBound, trace.start)...max(known.upperBound, trace.start)
         }
-        var existing: [Kind: [Int: [StoredRecord]]] = [:]
+        var existing: [Trace.Kind: [Int: [StoredRecord]]] = [:]
         for (kind, time) in times {
             // An export leaves out fractions of a second, so the original can start up to a second later.
             let found = try await store.others(kind.type, unit: kind.unit, from: time.lowerBound, to: time.upperBound.addingTimeInterval(1))
             existing[kind] = Dictionary(grouping: found) { $0.start.second }
         }
-        return items.filter { item in
-            !item.records.allSatisfy { record in
-                existing[Kind(type: record.type, unit: record.unit)]?[record.start.second]?.contains { record.matches($0) } == true
-            }
-        }
+        return existing
+    }
+}
+
+/// What an item looks like in Health when another app or device has saved it too.
+private struct Trace {
+    /// A type and the unit its values are compared in.
+    struct Kind: Hashable {
+        let type: String
+        let unit: String?
+    }
+
+    let kind: Kind
+    let start, end: Date
+    let value: Double
+
+    /// An export rounds its values, so they only have to be close.
+    func matches(_ stored: StoredRecord) -> Bool {
+        start.second == stored.start.second && end.second == stored.end.second && abs(value - stored.value) <= abs(value) * 0.0001
     }
 }
 
@@ -195,11 +207,13 @@ private extension Date {
 }
 
 private extension PlannedItem {
-    var records: [PlannedRecord] {
+    var traces: [Trace] {
         switch self {
-        case .record(let record): [record]
-        case .group(let group): group.parts
-        case .workout: []
+        case .record(let record): [record.trace]
+        case .group(let group): group.parts.map(\.trace)
+        case .hearingTest(let test): [Trace(kind: .init(type: name, unit: nil), start: test.start, end: test.end, value: Double(test.points.count))]
+        // The store looks for workouts itself, and HealthKit doesn't show an app the prescriptions of others.
+        case .workout, .prescription: []
         }
     }
 
@@ -211,7 +225,9 @@ private extension PlannedItem {
     /// The types it takes permission for, or nil for a workout, which isn't written with the records.
     var types: Set<String>? {
         switch self {
-        case .record, .group: Set(records.map(\.type))
+        case .record(let record): [record.type]
+        case .group(let group): Set(group.parts.map(\.type))
+        case .hearingTest, .prescription: [name]
         case .workout: nil
         }
     }
@@ -221,6 +237,8 @@ private extension PlannedItem {
         case .record(let record): record.type
         case .group(let group): group.type
         case .workout: PlannedWorkout.typeName
+        case .hearingTest: PlannedHearingTest.typeName
+        case .prescription: PlannedPrescription.typeName
         }
     }
 
@@ -229,21 +247,17 @@ private extension PlannedItem {
         case .record(let record): record.start
         case .group(let group): group.start
         case .workout(let workout): workout.start
+        case .hearingTest(let test): test.start
+        case .prescription(let prescription): prescription.issued
         }
     }
 }
 
 private extension PlannedRecord {
-    var unit: String? {
-        if case .quantity(_, let unit) = value { unit } else { nil }
-    }
-
-    /// An export rounds its values, so they only have to be close.
-    func matches(_ stored: StoredRecord) -> Bool {
-        let number: Double = switch value {
-        case .quantity(let number, _): number
-        case .category(let number): Double(number)
+    var trace: Trace {
+        switch value {
+        case .quantity(let number, let unit): Trace(kind: .init(type: type, unit: unit), start: start, end: end, value: number)
+        case .category(let number): Trace(kind: .init(type: type, unit: nil), start: start, end: end, value: Double(number))
         }
-        return start.second == stored.start.second && end.second == stored.end.second && abs(number - stored.value) <= abs(number) * 0.0001
     }
 }

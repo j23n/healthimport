@@ -41,6 +41,8 @@ private actor TestStore: RecordStore {
             case .group(let group):
                 if refusesGroups { throw .refused(reason: "no groups") }
                 new[group.identifier] = item
+            case .hearingTest(let test): new[test.identifier] = item
+            case .prescription(let prescription): new[prescription.identifier] = item
             case .workout: throw .refused(reason: "unexpected")
             }
         }
@@ -69,7 +71,7 @@ private actor TestStore: RecordStore {
         workouts[workout.identifier]?.routes[route.identifier] = points.count
     }
 
-    func removeAll() -> Int {
+    func removeAll(_ didRemove: @Sendable (Int) async -> Void) -> Int {
         defer { saved = [:] }
         return saved.count
     }
@@ -155,7 +157,7 @@ private actor Journal {
         let first = await store.saved
         #expect(try await run(batchSize: 3).saved == 12)
         #expect(await store.saved == first)
-        #expect(await store.removeAll() == 11)
+        #expect(await store.removeAll { _ in } == 11)
     }
 
     @Test func oneBadRecordIsSetAside() async throws {
@@ -215,6 +217,24 @@ private actor Journal {
         #expect(end.alreadyThere == 2)
         #expect(end.saved == 10, "Half a blood pressure doesn't count as one")
         #expect(end.incomplete == ["HKQuantityTypeIdentifierHeartRate"])
+    }
+
+    @Test func aHearingTestThatIsThereIsSkippedAndAPrescriptionIsWritten() async throws {
+        let times = #"startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:00:00 +0000""#
+        let file = try TestExport(
+            "<Audiogram \(times)><SensitivityPoint frequencyValue=\"500\" frequencyUnit=\"Hz\" leftEarValue=\"10\" leftEarUnit=\"dBHL\"/></Audiogram>"
+                + #"<VisionPrescription dateIssued="2026-01-01"><LeftEye sphere="1" sphereUnit="D"/></VisionPrescription>"#
+        )
+        let plan = try ImportPlan(export: HealthExport(url: file.url), coverage: .bundled())
+        let start = ImportProgress(export: plan.export.fingerprint), importer = Importer(store: store)
+        #expect(try await importer.run(plan, from: start) { _ in }.saved == 2)
+
+        let time = Date(timeIntervalSince1970: 1_767_268_800)
+        await store.set(others: ["Audiogram": [StoredRecord(start: time, end: time, value: 1)]])
+        let end = try await importer.run(plan, from: start) { _ in }
+        #expect(end.saved == 1)
+        #expect(end.alreadyThere == 1)
+        #expect(end.incomplete == ["Audiogram"])
     }
 
     @Test func aMonthAndThenEverything() async throws {

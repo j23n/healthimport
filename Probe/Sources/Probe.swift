@@ -389,16 +389,18 @@ final class Probe {
         let second = try await importer.run(plan, from: start) { _ in }
         let stepsAgain = try await mySteps()
         let workouts = try await myWorkouts()
-        let removed = try await health.removeAll()
+        let documents = try await myDocuments()
+        let removed = try await health.removeAll { _ in }
         let stepsLeft = try await mySteps()
-        let removedLater = try await health.removeAll()
+        let documentsLeft = try await myDocuments()
+        let removedLater = try await health.removeAll { _ in }
 
         let result = "saved \(first.saved), refused \(first.refused), not allowed \(first.notAllowed), already there \(first.alreadyThere); "
             + "\(Int(steps.rounded())) of \(Int(expected.rounded())) steps, \(Int(stepsAgain.rounded())) after a second import; "
-            + "\(workouts); "
-            + "undo removed \(removed) records and left \(Int(stepsLeft.rounded())) steps"
+            + "\(workouts); \(documents); "
+            + "undo removed \(removed) records and left \(Int(stepsLeft.rounded())) steps, \(documentsLeft)"
             + (removedLater > 0 ? ", but missed \(removedLater) records" : "")
-        guard first.saved > 0, first.refused == 0, second.saved == first.saved, workouts == Self.sampleWorkout, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0, removedLater == 0 else {
+        guard first.saved > 0, first.refused == 0, second.saved == first.saved, workouts == Self.sampleWorkout, documents == Self.sampleDocuments, documentsLeft == Self.noDocuments, abs(steps - expected) < 1, abs(stepsAgain - expected) < 1, stepsLeft == 0, removedLater == 0 else {
             throw Refusal(description: result + (first.setAside.first.map { "; \($0.type): \($0.reason)" } ?? ""))
         }
         return result
@@ -406,6 +408,16 @@ final class Probe {
 
     /// The sample's run, as its export describes it. HealthKit leaves out what was recorded in the pause: one of the 7 heart rates.
     private static let sampleWorkout = "1 workout of 28 minutes with 4760 m, 308 kcal, 6 heart rates, 4 events, 2 activities, 1 route of 300 places"
+
+    private static let sampleDocuments = "1 hearing test, 2 prescriptions", noDocuments = "0 hearing test, 0 prescriptions"
+
+    private func myDocuments() async throws -> String {
+        func count(_ type: HKSampleType) async throws -> Int {
+            let mine = HKQuery.predicateForObjects(from: HKSource.default())
+            return try await HKSampleQueryDescriptor(predicates: [.sample(type: type, predicate: mine)], sortDescriptors: []).result(for: store).count
+        }
+        return "\(try await count(HKObjectType.audiogramSampleType())) hearing test, \(try await count(HKObjectType.visionPrescriptionType())) prescriptions"
+    }
 
     /// What this app's workouts have, to compare with the sample.
     private func myWorkouts() async throws -> String {

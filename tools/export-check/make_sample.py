@@ -93,6 +93,23 @@ def route(start):
             f"<metadata><time>2026-01-01T00:00:00Z</time></metadata><trk><name>CANARY Route</name><trkseg>{points}</trkseg></trk></gpx>")
 
 
+def hearing_test(start):
+    points = "".join(
+        f'<SensitivityPoint frequencyValue="{tone}" frequencyUnit="Hz" leftEarValue="{10 + number}" leftEarUnit="dBHL" leftEarMasked="0" leftEarClampingRangeLowerBound="-10"'
+        f' leftEarClampingRangeUpperBound="85" rightEarValue="{5 + number}" rightEarUnit="dBHL"/>' for number, tone in enumerate((250, 500, 1000, 2000, 4000, 8000)))
+    return (f' <Audiogram type="HKDataTypeIdentifierAudiogram" {PHONE} creationDate="{stamp(start + timedelta(minutes=5))}" startDate="{stamp(start)}" '
+            f'endDate="{stamp(start + timedelta(minutes=5))}">{points}</Audiogram>\n')
+
+
+def prescriptions(day):
+    lens = 'sphere="-1.25" sphereUnit="D" cylinder="-0.5" cylinderUnit="D" axis="155" axisUnit="deg"'
+    dates = f'dateIssued="{stamp(day)}" expirationDate="{stamp(day + timedelta(days=700))}"'
+    yield (f' <VisionPrescription type="HKVisionPrescriptionTypeGlasses" {dates}><RightEye {lens} vertex="14" vertexUnit="mm" prismAmount="0.25" prismAmountUnit="pD" '
+           f'prismAngle="15" prismAngleUnit="deg" farPD="31" farPDUnit="mm" nearPD="29" nearPDUnit="mm"/><LeftEye {lens}/></VisionPrescription>\n')
+    fit = 'baseCurve="8.6" baseCurveUnit="mm" diameter="14.2" diameterUnit="mm"'
+    yield f' <VisionPrescription type="HKVisionPrescriptionTypeContacts" {dates} brand="CANARY Lens"><RightEye {lens} {fit}/><LeftEye {lens} {fit}/></VisionPrescription>\n'
+
+
 def gaps(start):
     yield record(Q + "MadeUpFutureMeasure", start, 1, "3", "count")
     yield record("CANARY type with 1980-01-01", start, 1, "3", "count")
@@ -141,6 +158,9 @@ def write(path, days=30, with_gaps=False, seed=1):
                         put(part)
                     put(workout(start + timedelta(hours=18), day))
                 put(f' <ActivitySummary dateComponents="{start:%Y-%m-%d}" activeEnergyBurned="400" activeEnergyBurnedUnit="kcal"/>\n')
+            put(hearing_test(first + timedelta(hours=20)))
+            for part in prescriptions(first + timedelta(hours=9)):
+                put(part)
             if with_gaps:
                 for part in gaps(first):
                     put(part)

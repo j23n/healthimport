@@ -47,7 +47,7 @@ final class ImportModel {
         var isClose: Bool { abs(planned - inHealth) <= max(1, planned * 0.005) }
     }
 
-    private(set) var phase = Phase.start { didSet { UIApplication.shared.isIdleTimerDisabled = phase == .importing } }
+    private(set) var phase = Phase.start { didSet { keepAwake() } }
     /// What the export at hand holds.
     private(set) var overview: Overview?
     /// What it holds in the chosen month, or all of it.
@@ -58,7 +58,9 @@ final class ImportModel {
     /// How far the export is read again before a stopped import goes on.
     private(set) var preparing: Double?
     private(set) var comparisons: [Comparison] = []
-    private(set) var isRemoving = false
+    private(set) var isRemoving = false { didSet { keepAwake() } }
+    /// How many records are gone, while they are being removed.
+    private(set) var removed = 0
     /// While Health's permission sheet is open or on its way.
     private(set) var isAsking = false
     /// Types that Health didn't ask about. The person decides whether to go on without them.
@@ -89,6 +91,11 @@ final class ImportModel {
     }
 
     var isHealthAvailable: Bool { health != nil }
+
+    /// Health can't be reached once the iPhone locks itself.
+    private func keepAwake() {
+        UIApplication.shared.isIdleTimerDisabled = phase == .importing || isRemoving
+    }
 
     // MARK: Reading
 
@@ -269,12 +276,13 @@ final class ImportModel {
         let running = task
         running?.cancel()
         isRemoving = true
+        removed = 0
         Task {
             defer { isRemoving = false }
             // A batch that is being saved has to be in Health before it can be removed.
             await running?.value
             do {
-                let removed = try await health.removeAll()
+                let removed = try await health.removeAll { count in await MainActor.run { self.removed = count } }
                 try file.remove()
                 session = nil
                 startOver()
@@ -282,7 +290,10 @@ final class ImportModel {
                     ? Message(title: "Nothing to remove", text: "Health has no records from this app.")
                     : Message(title: "Removed", text: "\(removed.formatted()) records are gone from Health. Everything else is as it was.")
             } catch {
-                message = Message(title: "Not everything was removed", text: error.localizedDescription)
+                message = Message(
+                    title: "Not everything was removed",
+                    text: "\(removed.formatted()) records are gone. Keep the iPhone unlocked with the app open, then remove everything again. \(error.localizedDescription)"
+                )
             }
         }
     }

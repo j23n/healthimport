@@ -290,6 +290,57 @@ import Testing
         }
     }
 
+    // MARK: Hearing and vision
+
+    private let testTime = #"startDate="2026-01-01 12:00:00 +0000" endDate="2026-01-01 12:05:00 +0000""#
+
+    @Test func aHearingTestKeepsEveryTone() throws {
+        let points = #"<SensitivityPoint frequencyValue="500" frequencyUnit="Hz" leftEarValue="12.5" leftEarUnit="dBHL" leftEarMasked="1" leftEarClampingRangeLowerBound="-10"/>"#
+            + #"<SensitivityPoint frequencyValue="1000" frequencyUnit="Hz" rightEarValue="20" rightEarUnit="dBHL"/>"#
+        let decisions = try decide(#"<Audiogram type="HKDataTypeIdentifierAudiogram" sourceName="iPhone" \#(testTime)>\#(points)</Audiogram>"#)
+        guard case .restore(let items)? = decisions.first, case .hearingTest(let test)? = items.first else { throw Missing() }
+        #expect(test.points == [
+            .init(frequency: Amount(value: 500, unit: "Hz"), left: .init(sensitivity: Amount(value: 12.5, unit: "dBHL"), isMasked: true, lowestLevel: -10, highestLevel: nil), right: nil),
+            .init(frequency: Amount(value: 1000, unit: "Hz"), left: nil, right: .init(sensitivity: Amount(value: 20, unit: "dBHL"), isMasked: false, lowestLevel: nil, highestLevel: nil)),
+        ])
+        #expect(test.end.timeIntervalSince(test.start) == 300)
+        #expect(test.details[OriginKey.source] == .text("iPhone"))
+    }
+
+    @Test(arguments: ["", #"<SensitivityPoint frequencyValue="500" frequencyUnit="Hz"/>"#, #"<SensitivityPoint frequencyValue="500" frequencyUnit="Hz" leftEarValue="x" leftEarUnit="dBHL"/>"#])
+    func aHearingTestWithoutItsNumbersIsLeftOut(points: String) throws {
+        #expect(try decide("<Audiogram \(testTime)>\(points)</Audiogram>") == [.leaveOut(.unreadable)])
+    }
+
+    private func prescription(_ attributes: String, _ inside: String) throws -> PlannedPrescription? {
+        let decisions = try decide("<VisionPrescription \(attributes)>\(inside)</VisionPrescription>")
+        guard case .restore(let items)? = decisions.first, case .prescription(let prescription)? = items.first else { return nil }
+        return prescription
+    }
+
+    @Test func aPrescriptionKnowsGlassesFromContacts() throws {
+        let sphere = #"sphere="-1.25" sphereUnit="D""#
+        let glasses = try #require(try prescription(#"type="1" dateIssued="2026-01-01 12:00:00 +0000""#, "<RightEye \(sphere) farPD=\"31\" farPDUnit=\"mm\"/><LeftEye/>"))
+        #expect(glasses.kind == .glasses)
+        #expect(glasses.right == [.sphere: Amount(value: -1.25, unit: "D"), .farPD: Amount(value: 31, unit: "mm")])
+        #expect(glasses.left == nil)
+        #expect(glasses.expires == nil)
+
+        let contacts = try #require(try prescription(#"dateIssued="2026-01-01" expirationDate="2027-01-01" brand="Lens""#, "<LeftEye \(sphere) diameter=\"14\" diameterUnit=\"mm\"/>"))
+        #expect(contacts.kind == .contacts(brand: "Lens"))
+        #expect(contacts.issued == glasses.issued, "Noon of the day when there's no time")
+        #expect(contacts.identifier != glasses.identifier)
+        let other = try #require(try prescription(#"type="1" dateIssued="2026-01-01 12:00:00 +0000""#, #"<RightEye sphere="2" sphereUnit="D"/>"#))
+        #expect(other.identifier != glasses.identifier, "Two prescriptions of the same day are two")
+    }
+
+    @Test(arguments: ["", "<RightEye/>", #"<RightEye cylinder="1" cylinderUnit="D"/>"#, #"<RightEye sphere="1"/>"#, #"<RightEye sphere="1" sphereUnit="D" prismAmount="1" prismAmountUnit="pD"/>"#])
+    func aPrescriptionWithoutItsNumbersIsLeftOut(eyes: String) throws {
+        #expect(try prescription(#"dateIssued="2026-01-01""#, eyes) == nil)
+    }
+
+    private struct Missing: Error {}
+
     // MARK: Choices
 
     @Test func thePersonCanLeaveOutAKindOrKeepEveryDevice() throws {
@@ -301,7 +352,7 @@ import Testing
         #expect(summary.years == 2026...2026)
         #expect(summary.groups(plan.choices).map(\.category) == [.activity, .heart, .workouts])
         #expect(summary.restored(plan.choices) == 3)
-        #expect(summary.leftOut(for: .notYet).map(\.type) == ["Audiogram"])
+        #expect(summary.leftOut(for: .unreadable).map(\.type) == ["Audiogram"])
 
         plan.choices.keepsEveryDevice = true
         plan.choices.leftOut = [.heart]
@@ -317,7 +368,7 @@ import Testing
             }
         }
         #expect(restored == 3)
-        #expect(left == [.leaveOut(.notChosen), .leaveOut(.notYet)])
+        #expect(left == [.leaveOut(.notChosen), .leaveOut(.unreadable)])
     }
 
     @Test func aMonthHoldsWhatStartsInIt() throws {
@@ -362,6 +413,8 @@ import Testing
             case .record(let record): record.identifier
             case .group(let group): group.identifier
             case .workout(let workout): workout.identifier
+            case .hearingTest(let test): test.identifier
+            case .prescription(let prescription): prescription.identifier
             }
         }
     }
