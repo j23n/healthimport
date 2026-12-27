@@ -36,6 +36,8 @@ func sampleType(_ name: String) -> HKSampleType? {
     }
     if name == PlannedWorkout.typeName { return .workoutType() }
     if name == PlannedRoute.typeName { return HKSeriesType.workoutRoute() }
+    if name == PlannedHearingTest.typeName { return HKObjectType.audiogramSampleType() }
+    if name == PlannedPrescription.typeName { return HKObjectType.visionPrescriptionType() }
     if name.hasPrefix("HKCorrelationTypeIdentifier") {
         return HKObjectType.correlationType(forIdentifier: HKCorrelationTypeIdentifier(rawValue: name))
     }
@@ -48,6 +50,8 @@ extension PlannedItem {
         case .record(let record): try record.healthKitSample()
         case .group(let group): try group.healthKitCorrelation()
         case .workout: throw Unusable(description: "A workout is saved on its own")
+        case .hearingTest(let test): try test.healthKitAudiogram()
+        case .prescription(let prescription): try prescription.healthKitPrescription()
         }
     }
 }
@@ -89,6 +93,81 @@ extension PlannedGroup {
                 metadata: healthKitMetadata(details, identifier: identifier)
             )
         }
+    }
+}
+
+private extension Amount {
+    /// Call it inside `catching`, because it reads a unit.
+    func healthKitQuantity() throws -> HKQuantity {
+        try HKQuantity(unit: healthKitUnit(unit), doubleValue: value)
+    }
+}
+
+extension PlannedHearingTest {
+    func healthKitAudiogram() throws -> HKAudiogramSample {
+        try catching {
+            let points = try points.map { point in
+                var tests: [HKAudiogramSensitivityTest] = []
+                if let left = point.left { tests.append(try left.healthKitTest(.left)) }
+                if let right = point.right { tests.append(try right.healthKitTest(.right)) }
+                return try HKAudiogramSensitivityPoint(frequency: point.frequency.healthKitQuantity(), tests: tests)
+            }
+            return try HKAudiogramSample(
+                sensitivityPoints: points, start: start, end: end, device: device?.healthKitDevice, metadata: healthKitMetadata(details, identifier: identifier)
+            )
+        }
+    }
+}
+
+private extension PlannedHearingTest.Ear {
+    func healthKitTest(_ side: HKAudiogramSensitivityTestSide) throws -> HKAudiogramSensitivityTest {
+        var range: HKAudiogramSensitivityPointClampingRange?
+        if lowestLevel != nil || highestLevel != nil {
+            range = try HKAudiogramSensitivityPointClampingRange(lowerBound: lowestLevel.map { NSNumber(value: $0) }, upperBound: highestLevel.map { NSNumber(value: $0) })
+        }
+        // An export doesn't say how the sound reached the ear. Health's own tests use headphones.
+        return try HKAudiogramSensitivityTest(sensitivity: sensitivity.healthKitQuantity(), type: .air, masked: isMasked, side: side, clampingRange: range)
+    }
+}
+
+extension PlannedPrescription {
+    func healthKitPrescription() throws -> HKVisionPrescription {
+        try catching {
+            let metadata = try healthKitMetadata(details, identifier: identifier)
+            switch kind {
+            case .glasses:
+                return try HKGlassesPrescription(
+                    rightEyeSpecification: right.map { try Self.glasses($0, .right) }, leftEyeSpecification: left.map { try Self.glasses($0, .left) },
+                    dateIssued: issued, expirationDate: expires, device: nil, metadata: metadata
+                )
+            case .contacts(let brand):
+                return try HKContactsPrescription(
+                    rightEyeSpecification: right.map { try Self.contact($0) }, leftEyeSpecification: left.map { try Self.contact($0) },
+                    brand: brand, dateIssued: issued, expirationDate: expires, device: nil, metadata: metadata
+                )
+            }
+        }
+    }
+
+    private static func glasses(_ lens: [Field: Amount], _ eye: HKVisionEye) throws -> HKGlassesLensSpecification {
+        guard let sphere = try lens[.sphere]?.healthKitQuantity() else { throw Unusable(description: "The lens has no sphere") }
+        var prism: HKVisionPrism?
+        if let amount = try lens[.prismAmount]?.healthKitQuantity(), let angle = try lens[.prismAngle]?.healthKitQuantity() {
+            prism = HKVisionPrism(amount: amount, angle: angle, eye: eye)
+        }
+        return try HKGlassesLensSpecification(
+            sphere: sphere, cylinder: lens[.cylinder]?.healthKitQuantity(), axis: lens[.axis]?.healthKitQuantity(), addPower: lens[.add]?.healthKitQuantity(),
+            vertexDistance: lens[.vertex]?.healthKitQuantity(), prism: prism,
+            farPupillaryDistance: lens[.farPD]?.healthKitQuantity(), nearPupillaryDistance: lens[.nearPD]?.healthKitQuantity()
+        )
+    }
+
+    private static func contact(_ lens: [Field: Amount]) throws -> HKContactsLensSpecification {
+        guard let sphere = try lens[.sphere]?.healthKitQuantity() else { throw Unusable(description: "The lens has no sphere") }
+        return try HKContactsLensSpecification(
+            sphere: sphere, cylinder: lens[.cylinder]?.healthKitQuantity(), axis: lens[.axis]?.healthKitQuantity(), addPower: lens[.add]?.healthKitQuantity(),
+            baseCurve: lens[.baseCurve]?.healthKitQuantity(), diameter: lens[.diameter]?.healthKitQuantity()
+        )
     }
 }
 

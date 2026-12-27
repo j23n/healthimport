@@ -21,7 +21,7 @@ public struct Month: Codable, Sendable, Hashable, Comparable {
     ///
     /// A workout that ends in the next month belongs to neither: some of its measurements would still be missing.
     init?(_ entry: Element) {
-        self.init(entry["startDate"])
+        self.init(entry["startDate"] ?? entry["dateIssued"])
         if entry.name == "Workout", Month(entry["endDate"]) != self { return nil }
     }
 

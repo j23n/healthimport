@@ -110,7 +110,7 @@ struct DatesView: View {
                 Section {
                     row(nil, count: overview.everything.restored(model.choices))
                 } footer: {
-                    Text("Try one month first and look at it in Health. When you import all dates later, that month isn't doubled.")
+                    Text("After one month you can still import all dates. Nothing is doubled.")
                 }
                 ForEach(Set(months.map(\.month.year)).sorted(by: >), id: \.self) { year in
                     Section(String(year)) {
@@ -188,7 +188,6 @@ struct NotRestoredView: View {
     /// In the order of the screen, with what the person needs to know.
     static let reasons: [(omission: Omission, title: String, note: String)] = [
         (.closedToApps, "Closed to every app", "Apple doesn't let any app write these. They stay in your export file. Enter your birth date, sex and blood type in Health yourself, under your picture."),
-        (.notYet, "Not supported yet", "Health would take these, but this app can't write them yet."),
         (.untried, "Not supported yet", "Nobody has tried whether Health takes these."),
         (.unknownType, "Unknown", "This app doesn't know these kinds of data."),
         (.unreadable, "Unreadable", "Their value, unit or dates can't be read."),

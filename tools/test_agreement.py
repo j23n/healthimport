@@ -48,6 +48,7 @@ class Agreement(unittest.TestCase):
         pressure = plan["HKQuantityTypeIdentifierBloodPressureSystolic"]
         self.assertEqual((pressure["restored"], pressure["inGroups"], pressure["leftOut"]), (30, 30, {}))
         self.assertEqual(plan["HKCorrelationTypeIdentifierBloodPressure"]["restored"], 30)
+        self.assertEqual((plan["Audiogram"]["restored"], plan["VisionPrescription"]["restored"]), (1, 2))
 
     def test_an_export_with_gaps(self):
         make_sample.write(self.path, with_gaps=True)

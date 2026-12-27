@@ -7,7 +7,7 @@ public protocol RecordStore: Sendable {
     /// Whether the person lets the importer save this type.
     func canSave(_ type: String) async -> Bool
 
-    /// Records of a type that other apps and devices saved, whose start lies in this time.
+    /// Records of a type that other apps and devices saved, whose start lies in this time. A hearing test's value is its number of tones.
     func others(_ type: String, unit: String?, from start: Date, to end: Date) async throws -> [StoredRecord]
 
     /// Saves all of the items or none. Saving an item again, by its identifier, changes nothing.
@@ -19,8 +19,9 @@ public protocol RecordStore: Sendable {
     /// Adds a route to a workout that `save` has saved. Changes nothing when it's there already.
     func save(_ route: PlannedRoute, points: [RoutePoint], of workout: PlannedWorkout) async throws(SaveError)
 
-    /// Removes everything the importer ever saved, and nothing else. Returns the number of records.
-    func removeAll() async throws -> Int
+    /// Removes everything the importer ever saved, and nothing else. Returns the number of records, and calls `didRemove` with it on the way.
+    /// When it throws, some of it can be gone. Calling it again goes on.
+    func removeAll(_ didRemove: @Sendable (Int) async -> Void) async throws -> Int
 }
 
 public enum WorkoutOutcome: Sendable {

@@ -27,6 +27,19 @@ struct Fingerprint: Hashable, Sendable {
         }
     }
 
+    /// One that also depends on everything in the children with these names.
+    init(_ element: Element, contents names: [String]) {
+        self.init(element)
+        add(element["brand"] ?? "")
+        for child in element.children where names.contains(child.name) {
+            add(child.name)
+            for attribute in child.attributes.sorted(by: { $0.name < $1.name }) {
+                add(attribute.name)
+                add(attribute.value)
+            }
+        }
+    }
+
     private mutating func add(_ text: String) {
         for byte in text.utf8 {
             value = (value ^ UInt64(byte)) &* 0x100_0000_01b3

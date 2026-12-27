@@ -21,10 +21,11 @@ extension HealthKitStore {
             let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: workout.device?.healthKitDevice)
             do {
                 try await builder.beginCollection(at: workout.start)
-                for piece in measurements.pieces(of: Self.pieceSize) { try await builder.addSamples(piece) }
                 if !events.isEmpty { try await builder.addWorkoutEvents(events) }
                 for activity in activities { try await builder.addWorkoutActivity(activity) }
                 try await builder.addMetadata(details)
+                // Last, because HealthKit adds up all measurements again for every event and activity that comes after them.
+                for piece in measurements.pieces(of: Self.pieceSize) { try await builder.addSamples(piece) }
                 try await builder.endCollection(at: workout.end)
                 guard try await builder.finishWorkout() != nil else { throw SaveError.unavailable(reason: "Health didn't return the workout") }
             } catch {

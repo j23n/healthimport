@@ -9,6 +9,8 @@ public struct ImportSession: Codable, Sendable, Equatable {
     public let choices: ImportPlan.Choices
     public var progress: ImportProgress
     public var isFinished = false
+    /// While its records are being removed. An import can't go on once some of them are gone. Nil in sessions of older versions.
+    public var isBeingRemoved: Bool?
 
     public init(fileName: String, summary: Summary, choices: ImportPlan.Choices, progress: ImportProgress) {
         self.fileName = fileName

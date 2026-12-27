@@ -2,7 +2,7 @@ import Coverage
 import Foundation
 import HealthExport
 import HealthKit
-import ImportPlan
+@testable import ImportPlan
 import TestExports
 import Testing
 @testable import HealthWriter
@@ -56,6 +56,35 @@ import Testing
 
     @Test func aTypeThisSystemDoesNotHaveIsAnError() {
         #expect(throws: Unusable.self) { try record("HKQuantityTypeIdentifierMadeUp", .quantity(1, unit: "count")).healthKitSample() }
+    }
+
+    @Test func aHearingTestKeepsBothEars() throws {
+        let ear = PlannedHearingTest.Ear(sensitivity: Amount(value: 10, unit: "dBHL"), isMasked: true, lowestLevel: -10, highestLevel: nil)
+        let start = Date(timeIntervalSince1970: 1_767_268_800)
+        var planned = PlannedHearingTest(start: start, end: start, identifier: "abc", device: nil, details: [:], points: [.init(frequency: Amount(value: 500, unit: "Hz"), left: ear, right: nil)])
+        let tests = try #require(try planned.healthKitAudiogram().sensitivityPoints.first).tests
+        #expect(tests.map(\.side) == [.left])
+        #expect(tests.first?.sensitivity.doubleValue(for: .decibelHearingLevel()) == 10)
+        #expect(tests.first?.masked == true)
+        planned.points[0].frequency.unit = "furlongs"
+        #expect(throws: Unusable.self) { try planned.healthKitAudiogram() }
+    }
+
+    @Test func aPrescriptionBecomesGlassesOrContacts() throws {
+        let sphere = Amount(value: -1.25, unit: "D")
+        var planned = PlannedPrescription(
+            kind: .glasses, issued: Date(timeIntervalSince1970: 1_767_268_800), expires: nil, identifier: "abc", details: [:],
+            left: nil, right: [.sphere: sphere, .prismAmount: Amount(value: 0.25, unit: "pD"), .prismAngle: Amount(value: 15, unit: "deg")]
+        )
+        let glasses = try #require(try planned.healthKitPrescription() as? HKGlassesPrescription)
+        #expect(glasses.rightEye?.sphere.doubleValue(for: .diopter()) == -1.25)
+        #expect(glasses.rightEye?.prism?.eye == .right)
+        #expect(glasses.leftEye == nil)
+        planned.kind = .contacts(brand: "Lens")
+        planned.left = [.sphere: sphere, .diameter: Amount(value: 14.2, unit: "mm")]
+        let contacts = try #require(try planned.healthKitPrescription() as? HKContactsPrescription)
+        #expect(contacts.brand == "Lens")
+        #expect(contacts.leftEye?.diameter?.doubleValue(for: .meterUnit(with: .milli)) == 14.2)
     }
 
     @Test func bloodPressureBecomesOneGroup() throws {

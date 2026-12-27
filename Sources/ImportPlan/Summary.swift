@@ -40,11 +40,10 @@ public struct Summary: Codable, Sendable, Equatable {
 
     mutating func add(_ element: Element, _ decision: ImportPlan.Decision, _ plan: ImportPlan) {
         entries += 1
-        if let year = element["startDate"]?.prefix(4), let year = Int(year) {
+        if let year = (element["startDate"] ?? element["dateIssued"])?.prefix(4), let year = Int(year) {
             years = min(years?.lowerBound ?? year, year)...max(years?.upperBound ?? year, year)
         }
-        let isTyped = element.name == "Record" || element.name == "Correlation"
-        let name = isTyped ? element["type"] ?? "" : element.name
+        let name = element.typeName
         guard element.name != "ExportDate" else { return }
         let addsUp = !plan.sources(of: name).isEmpty
         var count = types[name] ?? Count()
