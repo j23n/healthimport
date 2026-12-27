@@ -123,7 +123,7 @@ private extension PlannedHearingTest.Ear {
     func healthKitTest(_ side: HKAudiogramSensitivityTestSide) throws -> HKAudiogramSensitivityTest {
         var range: HKAudiogramSensitivityPointClampingRange?
         if lowestLevel != nil || highestLevel != nil {
-            range = try HKAudiogramSensitivityPointClampingRange(lowerBound: lowestLevel, upperBound: highestLevel)
+            range = try HKAudiogramSensitivityPointClampingRange(lowerBound: lowestLevel.map { NSNumber(value: $0) }, upperBound: highestLevel.map { NSNumber(value: $0) })
         }
         // An export doesn't say how the sound reached the ear. Health's own tests use headphones.
         return try HKAudiogramSensitivityTest(sensitivity: sensitivity.healthKitQuantity(), type: .air, masked: isMasked, side: side, clampingRange: range)
