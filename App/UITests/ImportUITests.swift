@@ -40,6 +40,8 @@ final class ImportUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssert(next.waitForExistence(timeout: 5))
         next.tap()
+        // The month has no hearing test and no prescription, so Health asks for those now.
+        HealthSheet.allowEverything(in: app)
         finishImport("Your data is back", in: app)
         keep("9 Finished", app)
 
