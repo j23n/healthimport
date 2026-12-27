@@ -13,7 +13,7 @@ PROBE_REPORT ?= $(CURDIR)/.build/probe/report.json
 
 include .apple-ci/apple.mk
 
-.PHONY: help bootstrap test test-tools probe screens ci-linux ci-macos clean
+.PHONY: help bootstrap test test-tools probe screens boot-simulator ci-linux ci-macos clean
 
 help:
 	@echo "make bootstrap   XcodeGen and the Xcode project"
@@ -35,16 +35,21 @@ test-tools:
 
 # HealthKit works only in an app with its entitlement, which an unsigned build leaves out, so this one
 # is signed to run locally, without a team.
-probe: project
+probe: project boot-simulator
 	@mkdir -p '$(dir $(PROBE_REPORT))' && rm -f '$(PROBE_REPORT)'
 	TEST_RUNNER_PROBE_REPORT='$(PROBE_REPORT)' $(MAKE) --no-print-directory test-app SCHEME=HealthProbe UNSIGNED="$(SIGNED_LOCALLY)"
 	@set -o pipefail; python3 tools/probe_report.py '$(PROBE_REPORT)' | tee '$(dir $(PROBE_REPORT))report.md'
 
 # The pictures end up in .build/probe, next to the probe's report, which CI keeps. A failed test keeps its pictures too.
-screens: project
+screens: project boot-simulator
 	@rm -rf .build/probe/screens && mkdir -p .build/probe
 	$(MAKE) --no-print-directory test-app UNSIGNED="$(SIGNED_LOCALLY)"; status=$$?; \
 	xcrun xcresulttool export attachments --path '$(TEST_RESULTS)/ios.xcresult' --output-path .build/probe/screens; exit $$status
+
+# A simulator that starts for the first time is slow to launch apps and to reset Health's permissions, and
+# the UI tests give up. So it finishes starting before anything is built.
+boot-simulator:
+	@id=$$(xcrun simctl list devices available --json | python3 tools/simulator.py '$(IOS_SIMULATOR)') && xcrun simctl bootstatus "$$id" -b
 
 ci-linux: test
 
