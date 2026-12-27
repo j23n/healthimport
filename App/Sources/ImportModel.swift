@@ -87,7 +87,11 @@ final class ImportModel {
         coverage = try? Coverage.bundled()
         health = HealthKitStore.isAvailable ? coverage.map { HealthKitStore(coverage: $0) } : nil
         session = file.load()
-        if let session, !session.isFinished { phase = .paused(.byPerson) }
+        if session?.isBeingRemoved == true {
+            message = Message(title: "Not everything was removed", text: "The app was stopped on the way. Tap the three dots at the top, then remove everything again.")
+        } else if let session, !session.isFinished {
+            phase = .paused(.byPerson)
+        }
     }
 
     var isHealthAvailable: Bool { health != nil }
@@ -282,10 +286,13 @@ final class ImportModel {
             // A batch that is being saved has to be in Health before it can be removed.
             await running?.value
             do {
+                // The import can't go on from here, not even when the app is stopped before everything is gone.
+                session?.isBeingRemoved = true
+                if let session { try file.save(session) }
+                startOver()
                 let removed = try await health.removeAll { count in await MainActor.run { self.removed = count } }
                 try file.remove()
                 session = nil
-                startOver()
                 message = removed == 0
                     ? Message(title: "Nothing to remove", text: "Health has no records from this app.")
                     : Message(title: "Removed", text: "\(removed.formatted()) records are gone from Health. Everything else is as it was.")

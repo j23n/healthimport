@@ -276,6 +276,10 @@ private actor Journal {
         await store.set()
         session.progress = try await run(from: session.progress)
         #expect(session.fraction == 1)
+
+        session.isBeingRemoved = true
+        try file.save(session)
+        #expect(file.load()?.isBeingRemoved == true)
         try file.remove()
         #expect(file.load() == nil)
     }
