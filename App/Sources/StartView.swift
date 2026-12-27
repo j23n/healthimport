@@ -24,7 +24,7 @@ struct StartView: View {
                 if let session = model.session, session.isFinished {
                     Section("Last import") {
                         Button { model.showResult() } label: {
-                            CountRow(name: session.fileName, count: session.progress.saved)
+                            CountRow(name: session.fileName, count: session.progress.saved, note: session.choices.month?.name)
                         }
                         .tint(.primary)
                     }
@@ -46,7 +46,7 @@ struct StartView: View {
                     Section { Text("This device has no Health data, so nothing can be imported here.") }
                 }
             }
-            .navigationTitle("Bring your health data back")
+            .navigationTitle("Health Import")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 Menu("More", systemImage: "ellipsis") {

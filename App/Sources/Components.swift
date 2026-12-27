@@ -1,16 +1,18 @@
+import ImportPlan
 import SwiftUI
 
 extension View {
-    /// A large title that becomes a small one when the person's text size would cut it.
-    func fittingTitle(_ title: String) -> some View { modifier(FittingTitle(title: title)) }
+    /// A large title that becomes a small one when the person's text size would cut it. A long title is always small.
+    func fittingTitle(_ title: String, isLong: Bool = false) -> some View { modifier(FittingTitle(title: title, isLong: isLong)) }
 }
 
 private struct FittingTitle: ViewModifier {
     @Environment(\.dynamicTypeSize) private var size
     let title: String
+    let isLong: Bool
 
     func body(content: Content) -> some View {
-        content.navigationTitle(title).navigationBarTitleDisplayMode(size.isAccessibilitySize ? .inline : .large)
+        content.navigationTitle(title).navigationBarTitleDisplayMode(isLong || size.isAccessibilitySize ? .inline : .large)
     }
 }
 
@@ -62,6 +64,15 @@ struct QuietButton: View {
         Button(role: role, action: action) {
             Text(title).frame(maxWidth: .infinity, minHeight: 44)
         }
+    }
+}
+
+extension Month {
+    /// Such as "May 2026".
+    var name: String {
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(from: DateComponents(year: year, month: month)) else { return "\(year)-\(month)" }
+        return date.formatted(.dateTime.month(.wide).year())
     }
 }
 

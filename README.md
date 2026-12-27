@@ -4,7 +4,7 @@ Reads an Apple Health export and writes it back into Health on an iPhone.
 
 **Status: before the first version.** The app hasn't been tried on a real iPhone with a real export. What exists:
 
-- **The app** ([App](App)) reads an export, shows what it will restore, writes it into Health and can remove all of it again.
+- **The app** ([App](App)) reads an export, shows what it will restore, all of it or one month, writes it into Health and can remove all of it again.
 - **The export check** ([tools/export-check](tools/export-check)) tells you whether the importer will handle everything in your export, without showing anyone your data.
 - **The probe** ([Probe](Probe)) is a test app that saves one made-up record of each type in the iOS Simulator, to find out what HealthKit accepts. It also tries repeated records, overlapping steps, groups, a workout with a route, and removing everything again. At the end it imports a made-up export twice and undoes it.
 - **The plan** ([Sources/ImportPlan](Sources/ImportPlan)) reads an export and decides what happens to each record. `swift run -c release import-plan export.zip` shows the result, without Health and without writing anything. It names the kinds of data you have, so keep its output to yourself. `--day 2026-05-03` shows one day's totals instead, to compare with what Health shows for that day. `--check-overlaps` compares each day's active energy with the Move ring in the export, which Apple has settled across devices. It prints percentages only, so its output is safe to share.
@@ -17,6 +17,7 @@ Reads an Apple Health export and writes it back into Health on an iPhone.
 - **Blood pressure and food are restored as groups.** The export repeats their parts as single records, and those copies aren't written again. When a group can't be restored, its parts are restored on their own.
 - **Workouts get their measurements back.** An export doesn't say which records belong to a workout. The importer writes workouts last and gives each one the records of its time that it has saved: for distance and energy those of the device that counts, for the rest those of the workout's own source. HealthKit adds up the totals from them. What was recorded during a pause stays in Health, but HealthKit doesn't count it for the workout. A total without any record behind it stays as a note.
 - **Every record gets an identifier made from its contents,** so importing twice changes nothing. A new unit for a type, chosen in Health between two exports, changes its records' identifiers.
+- **One month can come first.** It holds what starts in that month, in the time zone of the export, and what the devices share is decided from the whole export. Importing everything later writes the same records again, which changes nothing. A workout that runs past the end of a month only comes with everything, because some of its measurements would be missing before.
 - **The original source, its version and the date of creation** become details of the record.
 
 ## How the writer works

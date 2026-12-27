@@ -92,10 +92,16 @@ public struct HealthKitStore: RecordStore {
         }
     }
 
-    /// The sum of everything the importer has saved of a type that adds up, such as steps. Nil when Health can't tell.
-    public func total(of name: String, unit: String) async -> Double? {
+    /// The sum of what the importer has saved of a type that adds up, such as steps, and that starts in this time. Nil when Health can't tell.
+    public func total(of name: String, unit: String, startingIn time: ClosedRange<Date>? = nil) async -> Double? {
         guard let type = types[name] as? HKQuantityType, let unit = try? catching({ HKUnit(from: unit) }), type.is(compatibleWith: unit) else { return nil }
-        let mine = HKQuery.predicateForObjects(from: HKSource.default())
+        var mine = HKQuery.predicateForObjects(from: HKSource.default())
+        if let time {
+            let starts = NSPredicate(
+                format: "%K >= %@ AND %K <= %@", HKPredicateKeyPathStartDate, time.lowerBound as NSDate, HKPredicateKeyPathStartDate, time.upperBound as NSDate
+            )
+            mine = NSCompoundPredicate(andPredicateWithSubpredicates: [mine, starts])
+        }
         let query = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: type, predicate: mine), options: .cumulativeSum)
         return try? await query.result(for: store)?.sumQuantity()?.doubleValue(for: unit)
     }

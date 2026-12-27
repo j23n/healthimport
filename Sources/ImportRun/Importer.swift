@@ -30,10 +30,10 @@ public struct Importer<Store: RecordStore>: Sendable {
         var allowed: [String: Bool] = [:]
         var workouts: [PlannedWorkout] = []
 
-        while let (element, decision) = try decisions.next() {
+        while let (_, decision) = try decisions.next() {
             position += 1
             if position.isMultiple(of: 1000) { try Task.checkCancellation() }
-            guard case .restore(let items) = decision else { continue }
+            let items: [PlannedItem] = if case .restore(let items) = decision { items } else { [] }
             if case .workout(let workout)? = items.first { workouts.append(workout) }
             // The decisions before the place are made again, because later ones can depend on them.
             guard position > progress.position else { continue }
@@ -49,13 +49,15 @@ public struct Importer<Store: RecordStore>: Sendable {
                     let parts = item.partsAsRecords.filter { part in part.types?.allSatisfy { allowed[$0] == true } == true }
                     batch += parts
                     progress.notAllowed += max(1, item.partsAsRecords.count) - parts.count
+                    progress.incomplete.formUnion(types.filter { allowed[$0] != true })
                 }
             }
-            if batch.count >= batchSize {
+            // Its place moves on even while there's nothing to write, such as before the month the person chose.
+            if batch.count >= batchSize || position - progress.position >= batchSize * 40 {
+                progress.type = batch.last?.name ?? progress.type
                 try await write(batch, &progress)
                 batch = []
                 progress.position = position
-                progress.type = element.name == "Record" || element.name == "Correlation" ? element["type"] : element.name
                 try await didSave(progress)
             }
         }
@@ -120,6 +122,10 @@ public struct Importer<Store: RecordStore>: Sendable {
         try Task.checkCancellation()
         let new = try await withoutExisting(batch)
         progress.alreadyThere += batch.count - new.count
+        if new.count < batch.count {
+            let kept = Set(new.flatMap(\.records).map(\.identifier))
+            progress.incomplete.formUnion(batch.flatMap(\.records).filter { !kept.contains($0.identifier) }.map(\.type))
+        }
         try await save(new[...], &progress)
     }
 
@@ -139,6 +145,7 @@ public struct Importer<Store: RecordStore>: Sendable {
             } else {
                 progress.refused += 1
                 progress.setAside(first.name, first.start ?? .distantPast, reason)
+                progress.incomplete.insert(first.name)
             }
         } catch {
             throw error

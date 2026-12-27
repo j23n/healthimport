@@ -62,15 +62,16 @@ extension PlannedRecord {
             let metadata = try healthKitMetadata(details, identifier: identifier)
             // An export has whole seconds, so a short record can look like a moment, which sound levels can't be.
             // A date can't hold a millisecond exactly, so it gets a bit more than HealthKit's minimum.
-            let end = type.map { $0.isMinimumDurationRestricted ? max(end, start.addingTimeInterval($0.minimumAllowedDuration * 1.01)) : end } ?? end
+            let shortest = type.flatMap { $0.isMinimumDurationRestricted ? $0.minimumAllowedDuration * 1.01 : nil } ?? 0
+            let longEnough = max(end, start.addingTimeInterval(shortest))
             switch (value, type) {
             case (.quantity(let number, let unit), let type as HKQuantityType):
                 return try HKQuantitySample(
-                    type: type, quantity: HKQuantity(unit: healthKitUnit(unit), doubleValue: number), start: start, end: end,
+                    type: type, quantity: HKQuantity(unit: healthKitUnit(unit), doubleValue: number), start: start, end: longEnough,
                     device: device?.healthKitDevice, metadata: metadata
                 )
             case (.category(let number), let type as HKCategoryType):
-                return HKCategorySample(type: type, value: number, start: start, end: end, device: device?.healthKitDevice, metadata: metadata)
+                return HKCategorySample(type: type, value: number, start: start, end: longEnough, device: device?.healthKitDevice, metadata: metadata)
             default:
                 throw Unusable(description: "This version of iOS doesn't have \(self.type)")
             }

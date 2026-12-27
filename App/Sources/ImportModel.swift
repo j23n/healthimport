@@ -43,19 +43,26 @@ final class ImportModel {
         let unit: String
         let planned, inHealth: Double
         var id: String { type }
+        /// An export rounds its values, so small differences are normal.
+        var isClose: Bool { abs(planned - inHealth) <= max(1, planned * 0.005) }
     }
 
     private(set) var phase = Phase.start { didSet { UIApplication.shared.isIdleTimerDisabled = phase == .importing } }
-    private(set) var summary: Summary?
+    /// What the export at hand holds.
+    private(set) var overview: Overview?
+    /// What it holds in the chosen month, or all of it.
+    var summary: Summary? { overview?[choices.month] }
     /// The import that is running, stopped or finished.
     private(set) var session: ImportSession?
-    var choices = ImportPlan.Choices()
+    var choices = ImportPlan.Choices() { didSet { undecided = [] } }
     /// How far the export is read again before a stopped import goes on.
     private(set) var preparing: Double?
     private(set) var comparisons: [Comparison] = []
     private(set) var isRemoving = false
+    /// While Health's permission sheet is open or on its way.
+    private(set) var isAsking = false
     /// Types that Health didn't ask about. The person decides whether to go on without them.
-    var undecided: [String] = []
+    private(set) var undecided: [String] = []
     private(set) var message: Message?
     var showsMessage: Bool {
         get { message != nil }
@@ -78,7 +85,6 @@ final class ImportModel {
         coverage = try? Coverage.bundled()
         health = HealthKitStore.isAvailable ? coverage.map { HealthKitStore(coverage: $0) } : nil
         session = file.load()
-        summary = session?.summary
         if let session, !session.isFinished { phase = .paused(.byPerson) }
     }
 
@@ -97,9 +103,9 @@ final class ImportModel {
                     switch step {
                     case .progress(let fraction, let found):
                         phase = .reading(Reading(name: name, fraction: fraction, found: found))
-                    case .done(let plan, let summary):
+                    case .done(let plan, let overview):
                         self.plan = plan
-                        self.summary = summary
+                        self.overview = overview
                         fileName = name
                         choices = .init()
                         // The same record has another identifier under the other choice, so a second import would double it.
@@ -121,9 +127,11 @@ final class ImportModel {
     /// Forgets the export. A finished import stays known.
     func startOver() {
         task?.cancel()
+        isAsking = false
+        undecided = []
         plan = nil
         place.removeExport()
-        summary = session?.summary
+        overview = nil
         phase = .start
     }
 
@@ -142,26 +150,29 @@ final class ImportModel {
 
     /// Asks for permission, then starts. Stops at the review when Health left something out.
     func confirm() {
-        guard let health, let summary, phase == .review else { return }
+        guard let health, let summary, phase == .review, !isAsking else { return }
         let types = summary.restoredTypes(choices)
+        isAsking = true
         task = Task {
+            defer { isAsking = false }
             do {
                 try await health.requestPermission(for: types)
             } catch {
                 message = Message(title: "Health didn't ask for permission", text: error.localizedDescription)
                 return
             }
+            guard phase == .review else { return }
             var isAnyAllowed = false
             for type in types {
                 if await health.canSave(type) { isAnyAllowed = true }
             }
             let undecided = health.undecided(of: types)
-            if !undecided.isEmpty {
-                self.undecided = undecided.map(TypeName.readable).sorted()
-            } else if isAnyAllowed {
+            if !isAnyAllowed {
+                message = Message(title: "Nothing is allowed", text: "Health Import may not write to Health. To change that, open Health, tap your picture, then Apps.")
+            } else if undecided.isEmpty {
                 start()
             } else {
-                message = Message(title: "Nothing is allowed", text: "Health Import may not write to Health. To change that, open Health, tap your picture, then Apps.")
+                self.undecided = undecided.map(TypeName.readable).sorted()
             }
         }
     }
@@ -169,6 +180,7 @@ final class ImportModel {
     func start() {
         guard let plan, let summary, phase == .review else { return }
         self.plan?.choices = choices
+        undecided = []
         session = ImportSession(fileName: fileName, summary: summary, choices: choices, progress: ImportProgress(export: plan.export.fingerprint))
         goOn()
     }
@@ -182,7 +194,7 @@ final class ImportModel {
                 if plan == nil {
                     preparing = 0
                     defer { preparing = nil }
-                    for try await step in ExportReader.read(place.export, coverage, summary: session.summary) {
+                    for try await step in ExportReader.read(place.export, coverage, withOverview: false) {
                         switch step {
                         case .progress(let fraction, _): preparing = fraction
                         case .done(let plan, _):
@@ -224,6 +236,7 @@ final class ImportModel {
         session?.isFinished = true
         if let session { try file.save(session) }
         plan = nil
+        overview = nil
         place.removeExport()
         phase = .finished
     }
@@ -238,17 +251,15 @@ final class ImportModel {
         phase = .start
     }
 
-    /// Adds up what Health has from this app, for the types a person knows best. Only when everything of the plan was written.
+    /// Adds up what Health has from this app, for the types a person knows best. Only for those that were written in full.
     func compare() async {
         comparisons = []
         guard let health, let session, session.isFinished, !session.choices.leftOut.contains(.activity) else { return }
-        let progress = session.progress
-        guard progress.alreadyThere == 0, progress.notAllowed == 0, progress.refused == 0 else { return }
         for type in ["HKQuantityTypeIdentifierStepCount", "HKQuantityTypeIdentifierDistanceWalkingRunning", "HKQuantityTypeIdentifierActiveEnergyBurned"] {
-            guard let count = session.summary.types[type] else { continue }
+            guard !session.progress.incomplete.contains(type), let count = session.summary.types[type] else { continue }
             let totals = session.choices.keepsEveryDevice ? count.total : count.restoredTotal
             // An export has one unit for each type.
-            guard totals.count == 1, let (unit, planned) = totals.first, let inHealth = await health.total(of: type, unit: unit) else { continue }
+            guard totals.count == 1, let (unit, planned) = totals.first, let inHealth = await health.total(of: type, unit: unit, startingIn: session.choices.month == nil ? nil : session.summary.starts) else { continue }
             comparisons.append(Comparison(type: type, unit: unit, planned: planned, inHealth: inHealth))
         }
     }

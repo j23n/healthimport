@@ -26,6 +26,11 @@ private struct ReviewList: View {
         @Bindable var model = model
         List {
             Section {
+                NavigationLink { DatesView() } label: {
+                    LabeledContent("Dates", value: model.choices.month?.name ?? "All")
+                }
+            }
+            Section {
                 ForEach(summary.groups(model.choices)) { group in
                     Toggle(isOn: isIncluded(group.category)) {
                         Text(group.category.name)
@@ -58,18 +63,24 @@ private struct ReviewList: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            ActionBar { MainButton("Continue") { model.confirm() }.disabled(total == 0) }
-        }
-        .alert("Health didn't ask about everything", isPresented: hasUndecided) {
-            Button("Import Without It") { model.start() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("It left out \(model.undecided.formatted(.list(type: .and))). To allow it first, open Health, tap your picture, then Apps.")
+            ActionBar {
+                if model.undecided.isEmpty {
+                    MainButton("Continue") { model.confirm() }.disabled(total == 0 || model.isAsking)
+                } else {
+                    // Not an alert: iOS 26.5 opens an empty sheet that closes by itself, and an alert at that moment never shows.
+                    Text("Health didn't ask about \(undecided). To allow it first, open Health, tap your picture, then Apps.")
+                        .font(.footnote).foregroundStyle(.secondary).padding(.bottom, 4)
+                        // At the largest sizes the note would leave no room for the list.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    MainButton("Import Without It") { model.start() }.disabled(total == 0)
+                }
+            }
         }
     }
 
-    private var hasUndecided: Binding<Bool> {
-        Binding { !model.undecided.isEmpty } set: { if !$0 { model.undecided = [] } }
+    private var undecided: String {
+        let names = model.undecided
+        return names.count > 3 ? "\(names.count) kinds of data" : names.map { $0.lowercased() }.formatted(.list(type: .and))
     }
 
     private func isIncluded(_ category: Category) -> Binding<Bool> {
@@ -84,6 +95,47 @@ private struct ReviewList: View {
         let count = group.restored.formatted()
         guard group.category == .workouts, summary.routes > 0 else { return count }
         return summary.routes == group.restored ? "\(count), all with a route" : "\(count), \(summary.routes.formatted()) of them with a route"
+    }
+}
+
+/// All dates, or one month.
+struct DatesView: View {
+    @Environment(ImportModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        if let overview = model.overview {
+            let months = overview.months(model.choices)
+            List {
+                Section {
+                    row(nil, count: overview.everything.restored(model.choices))
+                } footer: {
+                    Text("Try one month first and look at it in Health. When you import all dates later, that month isn't doubled.")
+                }
+                ForEach(Set(months.map(\.month.year)).sorted(by: >), id: \.self) { year in
+                    Section(String(year)) {
+                        ForEach(months.filter { $0.month.year == year }, id: \.month) { row($0.month, count: $0.restored) }
+                    }
+                }
+            }
+            .navigationTitle("Dates")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func row(_ month: Month?, count: Int) -> some View {
+        let isChosen = model.choices.month == month
+        return Button {
+            model.choices.month = month
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                CountRow(name: month?.name ?? "All dates", count: count)
+                Image(systemName: "checkmark").foregroundStyle(Color.accentColor).opacity(isChosen ? 1 : 0).accessibilityHidden(true)
+            }
+        }
+        .tint(.primary)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 

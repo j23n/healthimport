@@ -12,6 +12,8 @@ public struct ImportPlan: Sendable {
         public var leftOut: Set<Category> = []
         /// Keeps every record where devices overlap, so totals can be too high.
         public var keepsEveryDevice = false
+        /// Only what belongs to this month, or everything.
+        public var month: Month?
 
         public init() {}
     }
@@ -25,7 +27,8 @@ public struct ImportPlan: Sendable {
     }
 
     public let export: HealthExport
-    /// Change them only before an import starts: another choice makes other records of the same entry.
+    /// Change them only before an import starts, because its place counts on the same decisions.
+    /// With another `keepsEveryDevice`, the same entry also becomes other records.
     public var choices = Choices()
     private let coverage: Coverage
     private var overlaps: [String: Overlaps] = [:]
@@ -101,6 +104,7 @@ public struct ImportPlan: Sendable {
     // MARK: Decisions
 
     fileprivate func decide(_ element: Element) -> Decision {
+        if let month = choices.month, Month(element) != month { return .leaveOut(.notChosen) }
         let decision = decideFreely(element)
         if !choices.leftOut.isEmpty, case .restore = decision, choices.leftOut.contains(Category(type: element["type"] ?? element.name)) { return .leaveOut(.notChosen) }
         return decision
