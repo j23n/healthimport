@@ -63,7 +63,7 @@ private struct ReviewList: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            ActionBar { MainButton("Continue") { model.confirm() }.disabled(total == 0) }
+            ActionBar { MainButton("Continue") { model.confirm() }.disabled(total == 0 || model.isAsking) }
         }
         .alert("Health didn't ask about everything", isPresented: hasUndecided) {
             Button("Import Without It") { model.start() }

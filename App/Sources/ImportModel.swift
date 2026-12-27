@@ -59,6 +59,8 @@ final class ImportModel {
     private(set) var preparing: Double?
     private(set) var comparisons: [Comparison] = []
     private(set) var isRemoving = false
+    /// While Health's permission sheet is open or on its way.
+    private(set) var isAsking = false
     /// Types that Health didn't ask about. The person decides whether to go on without them.
     var undecided: [String] = []
     private(set) var message: Message?
@@ -125,6 +127,7 @@ final class ImportModel {
     /// Forgets the export. A finished import stays known.
     func startOver() {
         task?.cancel()
+        isAsking = false
         plan = nil
         place.removeExport()
         overview = nil
@@ -146,15 +149,18 @@ final class ImportModel {
 
     /// Asks for permission, then starts. Stops at the review when Health left something out.
     func confirm() {
-        guard let health, let summary, phase == .review else { return }
+        guard let health, let summary, phase == .review, !isAsking else { return }
         let types = summary.restoredTypes(choices)
+        isAsking = true
         task = Task {
+            defer { isAsking = false }
             do {
                 try await health.requestPermission(for: types)
             } catch {
                 message = Message(title: "Health didn't ask for permission", text: error.localizedDescription)
                 return
             }
+            guard phase == .review else { return }
             var isAnyAllowed = false
             for type in types {
                 if await health.canSave(type) { isAnyAllowed = true }
