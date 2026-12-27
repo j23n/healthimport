@@ -46,7 +46,7 @@ struct StartView: View {
                     Section { Text("This device has no Health data, so nothing can be imported here.") }
                 }
             }
-            .navigationTitle("Bring your health data back")
+            .navigationTitle("Health Import")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 Menu("More", systemImage: "ellipsis") {

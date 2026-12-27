@@ -18,7 +18,7 @@ struct FinishedView: View {
                         CountRow(name: "Written", count: progress.saved)
                         if progress.routesSaved > 0 { CountRow(name: "Workout routes", count: progress.routesSaved) }
                         if progress.alreadyThere > 0 { CountRow(name: "Already in Health, skipped", count: progress.alreadyThere) }
-                        if progress.notAllowed > 0 { CountRow(name: "Not allowed by you", count: progress.notAllowed) }
+                        if progress.notAllowed > 0 { CountRow(name: "Not allowed", count: progress.notAllowed) }
                         if progress.routesLost > 0 { CountRow(name: "Workout routes left out", count: progress.routesLost, note: "The file is missing or damaged, or Health refused it") }
                         CountRow(name: "Set aside", count: progress.refused)
                     } footer: {
