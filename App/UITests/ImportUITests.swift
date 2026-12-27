@@ -77,7 +77,7 @@ final class ImportUITests: XCTestCase {
         XCTAssert(done.waitForExistence(timeout: 300), "The import doesn't finish:\n\(app.debugDescription)")
         let refused = app.staticTexts.matching(NSPredicate(format: "label == 'Set aside'")).count
         XCTAssertEqual(refused, 1, "Health refused something:\n\(app.debugDescription)")
-        _ = app.staticTexts["Read back from Health"].waitForExistence(timeout: 10)
+        XCTAssert(app.staticTexts["Read back from Health"].waitForExistence(timeout: 10), "Nothing is compared with Health:\n\(app.debugDescription)")
         let differs = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Differs from the plan'"))
         XCTAssertEqual(differs.count, 0, "Health has other totals than the plan:\n\(app.debugDescription)")
     }
