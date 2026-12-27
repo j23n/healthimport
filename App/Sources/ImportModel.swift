@@ -251,14 +251,12 @@ final class ImportModel {
         phase = .start
     }
 
-    /// Adds up what Health has from this app, for the types a person knows best. Only when everything of the plan was written.
+    /// Adds up what Health has from this app, for the types a person knows best. Only for those that were written in full.
     func compare() async {
         comparisons = []
         guard let health, let session, session.isFinished, !session.choices.leftOut.contains(.activity) else { return }
-        let progress = session.progress
-        guard progress.alreadyThere == 0, progress.notAllowed == 0, progress.refused == 0 else { return }
         for type in ["HKQuantityTypeIdentifierStepCount", "HKQuantityTypeIdentifierDistanceWalkingRunning", "HKQuantityTypeIdentifierActiveEnergyBurned"] {
-            guard let count = session.summary.types[type] else { continue }
+            guard !session.progress.incomplete.contains(type), let count = session.summary.types[type] else { continue }
             let totals = session.choices.keepsEveryDevice ? count.total : count.restoredTotal
             // An export has one unit for each type.
             guard totals.count == 1, let (unit, planned) = totals.first, let inHealth = await health.total(of: type, unit: unit, startingIn: session.choices.month == nil ? nil : session.summary.starts) else { continue }

@@ -118,6 +118,7 @@ private actor Journal {
         #expect(end.saved == 12)
         #expect(end.type == "HKQuantityTypeIdentifierHeartRate", "The last full batch ends with one")
         #expect(end.setAside.isEmpty)
+        #expect(end.incomplete.isEmpty)
     }
 
     @Test func workoutsComeLastWithTheirRoutes() async throws {
@@ -163,6 +164,7 @@ private actor Journal {
         #expect(end.saved == 11)
         #expect(end.refused == 1)
         #expect(end.setAside == [.init(type: "HKQuantityTypeIdentifierHeartRate", start: Date(timeIntervalSince1970: 1_767_269_100), reason: "too much")])
+        #expect(end.incomplete == ["HKQuantityTypeIdentifierHeartRate"])
     }
 
     @Test func aRefusedGroupsPartsAreSavedOnTheirOwn() async throws {
@@ -196,6 +198,7 @@ private actor Journal {
         let end = try await run()
         #expect(end.saved == 12, "The other half of the blood pressure is saved on its own")
         #expect(end.notAllowed == 1)
+        #expect(end.incomplete == ["HKQuantityTypeIdentifierBloodPressureDiastolic"])
     }
 
     @Test func leavesOutWhatIsAlreadyThere() async throws {
@@ -211,6 +214,7 @@ private actor Journal {
         let end = try await run()
         #expect(end.alreadyThere == 2)
         #expect(end.saved == 10, "Half a blood pressure doesn't count as one")
+        #expect(end.incomplete == ["HKQuantityTypeIdentifierHeartRate"])
     }
 
     @Test func aMonthAndThenEverything() async throws {

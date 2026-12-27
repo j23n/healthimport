@@ -49,6 +49,7 @@ public struct Importer<Store: RecordStore>: Sendable {
                     let parts = item.partsAsRecords.filter { part in part.types?.allSatisfy { allowed[$0] == true } == true }
                     batch += parts
                     progress.notAllowed += max(1, item.partsAsRecords.count) - parts.count
+                    progress.incomplete.formUnion(types.filter { allowed[$0] != true })
                 }
             }
             // Its place moves on even while there's nothing to write, such as before the month the person chose.
@@ -121,6 +122,10 @@ public struct Importer<Store: RecordStore>: Sendable {
         try Task.checkCancellation()
         let new = try await withoutExisting(batch)
         progress.alreadyThere += batch.count - new.count
+        if new.count < batch.count {
+            let kept = Set(new.flatMap(\.records).map(\.identifier))
+            progress.incomplete.formUnion(batch.flatMap(\.records).filter { !kept.contains($0.identifier) }.map(\.type))
+        }
         try await save(new[...], &progress)
     }
 
@@ -140,6 +145,7 @@ public struct Importer<Store: RecordStore>: Sendable {
             } else {
                 progress.refused += 1
                 progress.setAside(first.name, first.start ?? .distantPast, reason)
+                progress.incomplete.insert(first.name)
             }
         } catch {
             throw error

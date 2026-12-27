@@ -24,6 +24,8 @@ public struct ImportProgress: Codable, Sendable, Equatable {
     public internal(set) var alreadyThere = 0
     public internal(set) var notAllowed = 0
     public internal(set) var refused = 0
+    /// The types of which something was already there, not allowed or refused, so Health has other totals from this app than the plan.
+    public internal(set) var incomplete: Set<String> = []
     public internal(set) var routesSaved = 0
     /// Routes whose file is missing or damaged, that weren't allowed, or that HealthKit refused.
     public internal(set) var routesLost = 0
