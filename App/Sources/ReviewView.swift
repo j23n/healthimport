@@ -123,7 +123,7 @@ struct DatesView: View {
             model.choices.month = month
             dismiss()
         } label: {
-            HStack {
+            HStack(spacing: 12) {
                 CountRow(name: month?.name ?? "All dates", count: count)
                 Image(systemName: "checkmark").foregroundStyle(Color.accentColor).opacity(isChosen ? 1 : 0).accessibilityHidden(true)
             }
