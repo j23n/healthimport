@@ -40,11 +40,11 @@ probe: project
 	TEST_RUNNER_PROBE_REPORT='$(PROBE_REPORT)' $(MAKE) --no-print-directory test-app SCHEME=HealthProbe UNSIGNED="$(SIGNED_LOCALLY)"
 	@set -o pipefail; python3 tools/probe_report.py '$(PROBE_REPORT)' | tee '$(dir $(PROBE_REPORT))report.md'
 
-# The pictures end up in .build/probe, next to the probe's report, which CI keeps.
+# The pictures end up in .build/probe, next to the probe's report, which CI keeps. A failed test keeps its pictures too.
 screens: project
-	$(MAKE) --no-print-directory test-app UNSIGNED="$(SIGNED_LOCALLY)"
 	@rm -rf .build/probe/screens && mkdir -p .build/probe
-	xcrun xcresulttool export attachments --path '$(TEST_RESULTS)/ios.xcresult' --output-path .build/probe/screens
+	$(MAKE) --no-print-directory test-app UNSIGNED="$(SIGNED_LOCALLY)"; status=$$?; \
+	xcrun xcresulttool export attachments --path '$(TEST_RESULTS)/ios.xcresult' --output-path .build/probe/screens; exit $$status
 
 ci-linux: test
 
