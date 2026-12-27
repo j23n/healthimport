@@ -28,7 +28,8 @@ struct FinishedView: View {
                     if !progress.setAside.isEmpty { setAside(progress.setAside) }
                 }
             }
-            .fittingTitle(model.session?.choices.month.map { "\($0.name) is back" } ?? "Your data is back")
+            // "September 2026 is back" doesn't fit as a large title.
+            .fittingTitle(model.session?.choices.month.map { "\($0.name) is back" } ?? "Your data is back", isLong: model.session?.choices.month != nil)
             .task { await model.compare() }
             .safeAreaInset(edge: .bottom) {
                 ActionBar {
