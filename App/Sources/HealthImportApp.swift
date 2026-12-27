@@ -35,9 +35,12 @@ struct RootView: View {
         .overlay {
             if model.isRemoving {
                 ProgressView {
-                    Text(model.removed > 0 ? "\(model.removed.formatted()) records removed" : "Removing").monospacedDigit()
-                    // Health removes a year of heart rate in one go, and the number stands still meanwhile.
-                    Text("This can take several minutes. Keep the app open.").font(.footnote).foregroundStyle(.secondary)
+                    // A progress view puts the parts of its label side by side.
+                    VStack(spacing: 4) {
+                        Text(model.removed > 0 ? "\(model.removed.formatted()) records removed" : "Removing").monospacedDigit()
+                        // Health removes a year of heart rate in one go, and the number stands still meanwhile.
+                        Text("This can take several minutes. Keep the app open.").font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .padding(24)
