@@ -70,6 +70,8 @@ private struct ReviewList: View {
                     // Not an alert: iOS 26.5 opens an empty sheet that closes by itself, and an alert at that moment never shows.
                     Text("Health didn't ask about \(undecided). To allow it first, open Health, tap your picture, then Apps.")
                         .font(.footnote).foregroundStyle(.secondary).padding(.bottom, 4)
+                        // At the largest sizes the note would leave no room for the list.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     MainButton("Import Without It") { model.start() }.disabled(total == 0)
                 }
             }
