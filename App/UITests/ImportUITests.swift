@@ -64,10 +64,10 @@ final class ImportUITests: XCTestCase {
 
     @MainActor
     private func finishImport(_ title: String, in app: XCUIApplication) {
-        // iOS 26.5 leaves blood pressure off its sheet.
-        let without = app.buttons["Import Without It"]
-        if without.waitForExistence(timeout: 3) { without.tap() }
-        if app.staticTexts["Writing to Health"].exists { keep("8 Importing", app) }
+        // iOS 26.5 leaves blood pressure off its sheet, so the app asks before it writes.
+        let writing = app.staticTexts["Writing to Health"], without = app.buttons["Import Without It"]
+        if !writing.waitForExistence(timeout: 3), without.exists { without.tap() }
+        if writing.exists { keep("8 Importing", app) }
         XCTAssert(app.staticTexts[title].waitForExistence(timeout: 300), "The import doesn't finish:\n\(app.debugDescription)")
         let refused = app.staticTexts.matching(NSPredicate(format: "label == 'Set aside'")).count
         XCTAssertEqual(refused, 1, "Health refused something:\n\(app.debugDescription)")
