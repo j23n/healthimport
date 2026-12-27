@@ -54,7 +54,7 @@ final class ImportModel {
     var summary: Summary? { overview?[choices.month] }
     /// The import that is running, stopped or finished.
     private(set) var session: ImportSession?
-    var choices = ImportPlan.Choices()
+    var choices = ImportPlan.Choices() { didSet { undecided = [] } }
     /// How far the export is read again before a stopped import goes on.
     private(set) var preparing: Double?
     private(set) var comparisons: [Comparison] = []
@@ -62,7 +62,7 @@ final class ImportModel {
     /// While Health's permission sheet is open or on its way.
     private(set) var isAsking = false
     /// Types that Health didn't ask about. The person decides whether to go on without them.
-    var undecided: [String] = []
+    private(set) var undecided: [String] = []
     private(set) var message: Message?
     var showsMessage: Bool {
         get { message != nil }
@@ -128,6 +128,7 @@ final class ImportModel {
     func startOver() {
         task?.cancel()
         isAsking = false
+        undecided = []
         plan = nil
         place.removeExport()
         overview = nil
@@ -166,12 +167,12 @@ final class ImportModel {
                 if await health.canSave(type) { isAnyAllowed = true }
             }
             let undecided = health.undecided(of: types)
-            if !undecided.isEmpty {
-                self.undecided = undecided.map(TypeName.readable).sorted()
-            } else if isAnyAllowed {
+            if !isAnyAllowed {
+                message = Message(title: "Nothing is allowed", text: "Health Import may not write to Health. To change that, open Health, tap your picture, then Apps.")
+            } else if undecided.isEmpty {
                 start()
             } else {
-                message = Message(title: "Nothing is allowed", text: "Health Import may not write to Health. To change that, open Health, tap your picture, then Apps.")
+                self.undecided = undecided.map(TypeName.readable).sorted()
             }
         }
     }
@@ -179,6 +180,7 @@ final class ImportModel {
     func start() {
         guard let plan, let summary, phase == .review else { return }
         self.plan?.choices = choices
+        undecided = []
         session = ImportSession(fileName: fileName, summary: summary, choices: choices, progress: ImportProgress(export: plan.export.fingerprint))
         goOn()
     }

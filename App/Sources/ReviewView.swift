@@ -63,18 +63,22 @@ private struct ReviewList: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            ActionBar { MainButton("Continue") { model.confirm() }.disabled(total == 0 || model.isAsking) }
-        }
-        .alert("Health didn't ask about everything", isPresented: hasUndecided) {
-            Button("Import Without It") { model.start() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("It left out \(model.undecided.formatted(.list(type: .and))). To allow it first, open Health, tap your picture, then Apps.")
+            ActionBar {
+                if model.undecided.isEmpty {
+                    MainButton("Continue") { model.confirm() }.disabled(total == 0 || model.isAsking)
+                } else {
+                    // Not an alert: iOS 26.5 opens an empty sheet that closes by itself, and an alert at that moment never shows.
+                    Text("Health didn't ask about \(undecided). To allow it first, open Health, tap your picture, then Apps.")
+                        .font(.footnote).foregroundStyle(.secondary).padding(.bottom, 4)
+                    MainButton("Import Without It") { model.start() }.disabled(total == 0)
+                }
+            }
         }
     }
 
-    private var hasUndecided: Binding<Bool> {
-        Binding { !model.undecided.isEmpty } set: { if !$0 { model.undecided = [] } }
+    private var undecided: String {
+        let names = model.undecided
+        return names.count > 3 ? "\(names.count) kinds of data" : names.map { $0.lowercased() }.formatted(.list(type: .and))
     }
 
     private func isIncluded(_ category: Category) -> Binding<Bool> {
