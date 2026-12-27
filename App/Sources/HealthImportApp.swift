@@ -34,7 +34,15 @@ struct RootView: View {
         .disabled(model.isRemoving)
         .overlay {
             if model.isRemoving {
-                ProgressView(model.removed > 0 ? "\(model.removed.formatted()) records removed" : "Removing").monospacedDigit().padding(24).background(.regularMaterial, in: .rect(cornerRadius: 16))
+                ProgressView {
+                    Text(model.removed > 0 ? "\(model.removed.formatted()) records removed" : "Removing").monospacedDigit()
+                    // Health removes a year of heart rate in one go, and the number stands still meanwhile.
+                    Text("This can take several minutes. Keep the app open.").font(.footnote).foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                .padding(24)
+                .background(.regularMaterial, in: .rect(cornerRadius: 16))
+                .padding(24)
             }
         }
         .alert(model.message?.title ?? "", isPresented: $model.showsMessage, presenting: model.message) { _ in
